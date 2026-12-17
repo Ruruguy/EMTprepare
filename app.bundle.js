@@ -1931,8 +1931,8 @@
       __publicField(this, "camera", null);
       __publicField(this, "hands", null);
       __publicField(this, "isRunning", false);
-      __publicField(this, "maxHands", 2);
-      // 支援同時 2 位玩家同屏互動
+      __publicField(this, "maxHands", 4);
+      // 支援偵測最多 4 隻手（避免單側玩家雙手入鏡時擠掉另一側玩家）
       __publicField(this, "isMultiplayerMode", false);
       // 單人模式下所有偵測到的手全歸屬 P1
       // 雙手平滑濾波紀錄
@@ -2039,17 +2039,24 @@
       const w = this.canvasEl.width;
       const h = this.canvasEl.height;
       this.ctx.clearRect(0, 0, w, h);
+      if (this.isMultiplayerMode) {
+        this.drawZoneDivider(w, h);
+      }
       const activeHands = [];
       if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
-        const detectedRaw = results.multiHandLandmarks.slice(0, 2).map((landmarks, originalIdx) => {
+        const detectedRaw = results.multiHandLandmarks.map((landmarks, originalIdx) => {
           const thumb = landmarks[4];
           const index = landmarks[8];
           const wrist = landmarks[0];
           const middleKnuckle = landmarks[9];
           const mirroredThumbX = 1 - thumb.x;
           const mirroredIndexX = 1 - index.x;
+          const mirroredWristX = 1 - wrist.x;
+          const mirroredPalmX = 1 - middleKnuckle.x;
           const rawX = (mirroredThumbX + mirroredIndexX) / 2;
           const rawY = (thumb.y + index.y) / 2;
+          const forearmOriginX = Math.max(0, Math.min(1, mirroredWristX + (mirroredWristX - mirroredPalmX) * 0.85));
+          const personAnchorX = forearmOriginX * 0.55 + mirroredWristX * 0.25 + rawX * 0.2;
           const palmDist = Math.max(1e-3, Math.hypot((wrist.x - middleKnuckle.x) * aspect, wrist.y - middleKnuckle.y));
           const pinchDist = Math.hypot((thumb.x - index.x) * aspect, thumb.y - index.y);
           const pinchThreshold = palmDist * 0.42;
@@ -2058,30 +2065,66 @@
             landmarks,
             rawX,
             rawY,
+            personAnchorX,
             minPinchDist: pinchDist,
             pinchThreshold,
             releaseThreshold,
             originalIdx
           };
         });
-        const cost = (index, id) => {
-          const hand = detectedRaw[index];
-          if (!hand) return 0;
-          const previous = this.smoothCoords[id];
-          if (previous) return Math.hypot(hand.rawX - previous.x, hand.rawY - previous.y);
-          const side = this.isMultiplayerMode ? Math.abs(hand.rawX - id) : id;
-          return 0.45 + 0.1 * side;
-        };
-        const swap = cost(0, 1) + cost(1, 0) < cost(0, 0) + cost(1, 1);
-        detectedRaw.forEach((hData, handIdx) => {
-          const handId = swap ? 1 - handIdx : handIdx;
+        const assignedHands = [];
+        if (this.isMultiplayerMode) {
+          const leftZoneHands = [];
+          const rightZoneHands = [];
+          detectedRaw.forEach((h2) => {
+            const prev0 = this.smoothCoords[0];
+            const prev1 = this.smoothCoords[1];
+            const distTo0 = prev0 ? Math.hypot(h2.rawX - prev0.x, h2.rawY - prev0.y) : 999;
+            const distTo1 = prev1 ? Math.hypot(h2.rawX - prev1.x, h2.rawY - prev1.y) : 999;
+            if (this.pinchStates[0] && distTo0 < 0.2 && distTo0 < distTo1) {
+              leftZoneHands.push(h2);
+            } else if (this.pinchStates[1] && distTo1 < 0.2 && distTo1 < distTo0) {
+              rightZoneHands.push(h2);
+            } else if (h2.personAnchorX < 0.5) {
+              leftZoneHands.push(h2);
+            } else {
+              rightZoneHands.push(h2);
+            }
+          });
+          const pickBestHandForSlot = (candidates, slotId) => {
+            if (candidates.length === 0) return null;
+            if (candidates.length === 1) return candidates[0];
+            const prev = this.smoothCoords[slotId];
+            return candidates.slice().sort((a, b) => {
+              const aPinch = a.minPinchDist < a.releaseThreshold ? 1 : 0;
+              const bPinch = b.minPinchDist < b.releaseThreshold ? 1 : 0;
+              if (aPinch !== bPinch) return bPinch - aPinch;
+              if (prev) {
+                const dA = Math.hypot(a.rawX - prev.x, a.rawY - prev.y);
+                const dB = Math.hypot(b.rawX - prev.x, b.rawY - prev.y);
+                return dA - dB;
+              }
+              return a.rawY - b.rawY;
+            })[0];
+          };
+          const p1Hand = pickBestHandForSlot(leftZoneHands, 0);
+          const p2Hand = pickBestHandForSlot(rightZoneHands, 1);
+          if (p1Hand) assignedHands.push({ handId: 0, hData: p1Hand });
+          if (p2Hand) assignedHands.push({ handId: 1, hData: p2Hand });
+        } else {
+          const sortedSingle = detectedRaw.slice(0, 2).sort((a, b) => a.personAnchorX - b.personAnchorX);
+          sortedSingle.forEach((hData, idx) => {
+            assignedHands.push({ handId: idx, hData });
+          });
+        }
+        assignedHands.forEach(({ handId, hData }) => {
           this.lastSeen.set(handId, now);
           const isP1 = !this.isMultiplayerMode || handId === 0;
           const color = isP1 ? "#3182CE" : "#E07A5F";
           const accentColor = isP1 ? "#63B3ED" : "#F6AD55";
-          let label = isP1 ? "P1 \u6551\u8B77\u54E1" : "P2 \u6551\u8B77\u54E1";
-          if (!this.isMultiplayerMode && detectedRaw.length > 1) {
-            label = handId === 0 ? "P1 \u6551\u8B77\u54E1" : "P1 (\u526F\u624B)";
+          let label = isP1 ? "1P \u6551\u8B77\u54E1" : "2P \u6551\u8B77\u54E1";
+          if (!this.isMultiplayerMode && assignedHands.length > 1) {
+            label = handId === 0 ? "1P (\u5DE6\u624B)" : "1P (\u53F3\u624B)";
           }
           const wasPinching = this.pinchStates[handId] || false;
           if (!wasPinching) {
@@ -2137,6 +2180,44 @@
       if (this.onStateChangeCallback) {
         this.onStateChangeCallback(this.currentMultiState);
       }
+    }
+    // 繪製雙人模式左右半屏偵測分區中線與提示 (左半畫面 = 1P / 右半畫面 = 2P)
+    drawZoneDivider(w, h) {
+      if (!this.ctx) return;
+      const midX = w / 2;
+      this.ctx.save();
+      this.ctx.beginPath();
+      this.ctx.setLineDash([8, 8]);
+      this.ctx.moveTo(midX, 72);
+      this.ctx.lineTo(midX, h - 200);
+      this.ctx.strokeStyle = "rgba(255, 253, 249, 0.45)";
+      this.ctx.lineWidth = 2;
+      this.ctx.stroke();
+      this.ctx.setLineDash([]);
+      const badgeY = h - 222;
+      if (badgeY > 140) {
+        this.ctx.fillStyle = "rgba(79, 148, 196, 0.82)";
+        this.ctx.beginPath();
+        this.ctx.roundRect(midX - 118, badgeY - 12, 110, 24, 12);
+        this.ctx.fill();
+        this.ctx.strokeStyle = "#463529";
+        this.ctx.lineWidth = 1.5;
+        this.ctx.stroke();
+        this.ctx.fillStyle = "rgba(235, 106, 91, 0.82)";
+        this.ctx.beginPath();
+        this.ctx.roundRect(midX + 8, badgeY - 12, 110, 24, 12);
+        this.ctx.fill();
+        this.ctx.strokeStyle = "#463529";
+        this.ctx.lineWidth = 1.5;
+        this.ctx.stroke();
+        this.ctx.fillStyle = "#FFFDF9";
+        this.ctx.font = '900 11px "Zen Maru Gothic", sans-serif';
+        this.ctx.textAlign = "center";
+        this.ctx.textBaseline = "middle";
+        this.ctx.fillText("\u25C0 \u5DE6\u5074\u756B\u9762\uFF1A1P", midX - 63, badgeY);
+        this.ctx.fillText("\u53F3\u5074\u756B\u9762\uFF1A2P \u25B6", midX + 63, badgeY);
+      }
+      this.ctx.restore();
     }
     // 繪製單手骨架（文青半透明細緻線條）
     drawSingleHandSkeleton(landmarks, handIdx, isPinching, mainColor, accentColor, label, w, h) {
@@ -2206,8 +2287,6 @@
       const thumbY = landmarks[4].y * h;
       const indexX = (1 - landmarks[8].x) * w;
       const indexY = landmarks[8].y * h;
-      const midX = (thumbX + indexX) / 2;
-      const midY = (thumbY + indexY) / 2;
       this.ctx.beginPath();
       this.ctx.setLineDash([4, 4]);
       this.ctx.moveTo(thumbX, thumbY);
@@ -2216,18 +2295,6 @@
       this.ctx.lineWidth = 2;
       this.ctx.stroke();
       this.ctx.setLineDash([]);
-      this.ctx.fillStyle = mainColor;
-      this.ctx.beginPath();
-      this.ctx.roundRect(midX - 32, midY - 32, 64, 20, 10);
-      this.ctx.fill();
-      this.ctx.strokeStyle = "#FFFFFF";
-      this.ctx.lineWidth = 1.5;
-      this.ctx.stroke();
-      this.ctx.fillStyle = "#FFFFFF";
-      this.ctx.font = "bold 10px sans-serif";
-      this.ctx.textAlign = "center";
-      this.ctx.textBaseline = "middle";
-      this.ctx.fillText(isPinching ? `${label} \u6293\u53D6` : label, midX, midY - 22);
       this.ctx.restore();
     }
     getMultiState() {
@@ -2560,6 +2627,7 @@
       __publicField(this, "playedScenarioIds", /* @__PURE__ */ new Set());
       __publicField(this, "shelfItems", []);
       // 各玩家/手部抓取狀態 (Key: 0 為 P1, 1 為 P2, 'mouse' 為滑鼠/觸控)
+      __publicField(this, "pointerOwners", /* @__PURE__ */ new Map());
       __publicField(this, "activeGrabs", /* @__PURE__ */ new Map());
       __publicField(this, "prevPinchStates", { 0: false, 1: false });
       // 模組實例
@@ -2737,30 +2805,30 @@
         }
       });
       window.addEventListener("pointermove", (e) => {
-        if (this.handTracker.getMultiState().handsCount === 0) {
-          const c0 = this.cursors[0];
-          c0.container.style.opacity = "1";
-          c0.container.style.left = `${e.clientX}px`;
-          c0.container.style.top = `${e.clientY}px`;
-          const activeOwner = this.activeGrabs.has("mouse") ? "mouse" : this.activeGrabs.has("P1") ? "P1" : this.activeGrabs.has("P2") ? "P2" : null;
-          if (activeOwner) {
-            this.updateGhostPosition(e.clientX, e.clientY, activeOwner);
-            this.checkBagHover(e.clientX, e.clientY, activeOwner);
-          }
-        }
+        const owner = this.pointerOwners.get(e.pointerId);
+        if (!owner) return;
+        this.updateGhostPosition(e.clientX, e.clientY, owner);
+        this.checkBagHover(e.clientX, e.clientY, owner);
       });
-      window.addEventListener("pointerup", (e) => {
-        if (this.activeGrabs.has("mouse")) {
-          this.evaluateDrop("mouse", e.clientX, e.clientY);
-        } else if (this.activeGrabs.has("P1")) {
-          this.evaluateDrop("P1", e.clientX, e.clientY);
-        } else if (this.activeGrabs.has("P2")) {
-          this.evaluateDrop("P2", e.clientX, e.clientY);
-        }
-      });
+      const finishPointer = (e) => {
+        const owner = this.pointerOwners.get(e.pointerId);
+        if (!owner) return;
+        this.pointerOwners.delete(e.pointerId);
+        if (e.type === "pointerup") this.checkPinchDrop(owner, e.clientX, e.clientY);
+        else this.cancelGrab(owner);
+      };
+      window.addEventListener("pointerup", finishPointer);
+      window.addEventListener("pointercancel", finishPointer);
+      window.addEventListener("lostpointercapture", finishPointer);
+      window.addEventListener("blur", () => this.clearDrags());
+    }
+    clearDrags() {
+      this.pointerOwners.clear();
+      for (const owner of this.activeGrabs.keys()) this.cancelGrab(owner);
     }
     // 設定遊玩模式 (1P 單人 / 2P 合作 / 2P 競速對決)
     setGameMode(mode) {
+      this.clearDrags();
       this.gameMode = mode;
       this.isMultiplayerMode = mode !== "1p";
       if (this.handTracker) {
@@ -2841,7 +2909,6 @@
           const themeBg = isP1Hand ? "bg-[#3182CE]/20" : "bg-[#E07A5F]/20";
           const label = document.getElementById(`cursor-label-${idx}`);
           const caption = `${isP1Hand ? "1P" : "2P"} \xB7 ${hand.isPinching ? "\u634F\u5408" : "\u5F35\u958B"}`;
-          if (label && label.textContent !== caption) label.textContent = caption;
           if (hand.isPinching) {
             cursorObj.ring.className = "w-10 h-10 rounded-full border-2 border-orange-400 bg-orange-400/40 flex items-center justify-center scale-90 transition-all shadow-lg";
           } else {
@@ -2857,6 +2924,9 @@
             this.updateGhostPosition(hand.cursorScreenX, hand.cursorScreenY, idx);
             this.checkBagHover(hand.cursorScreenX, hand.cursorScreenY, idx);
           }
+          const held = this.activeGrabs.get(idx);
+          const status = held ? `${isP1Hand ? "1P" : "2P"} \xB7 ${held.item.name}` : caption;
+          if (label && label.textContent !== status) label.textContent = status;
           this.prevPinchStates[idx] = hand.isPinching;
         } else {
           if (multiState.temporarilyMissing?.includes(idx)) return;
@@ -2902,7 +2972,7 @@
     }
     // 抓取判定 (利用擴大磁吸半徑精準抓取最接近之器材卡片)
     checkPinchGrab(handId, x, y) {
-      if (!this.isRoundActive || this.isPaused || this.activeGrabs.has(handId)) return;
+      if (this.pointerOwners.size || !this.isRoundActive || this.isPaused || this.activeGrabs.has(handId)) return;
       if (!this.isMultiplayerMode && this.activeGrabs.size > 0) return;
       const player = !this.isMultiplayerMode || handId === 0 || handId === "P1" ? "P1" : "P2";
       const cardEl = this.findClosestShelfCard(x, y, 125, this.gameMode === "vs" ? player : void 0);
@@ -3266,6 +3336,7 @@
       this.p2Collected.clear();
       this.finisherBonusAwarded = false;
       this.setGameMode(this.gameMode);
+      this.clearDrags();
       this.isRoundActive = false;
     }
     // 點擊 START 開始出勤
@@ -3319,6 +3390,7 @@
       this.startRound();
     }
     startRound() {
+      this.clearDrags();
       this.isRoundActive = true;
       this.isPaused = false;
       this.updatePauseButtonUI(false);
@@ -3356,6 +3428,7 @@
     }
     // 回合勝利過關結算 (拿取完整多加 20 分)
     handleRoundVictory(finishingBonus, finisher) {
+      this.clearDrags();
       this.isRoundActive = false;
       clearInterval(this.timerInterval);
       sounds.playRoundWin();
@@ -3405,6 +3478,7 @@
       this.showRoundModal();
     }
     handleRoundTimeout() {
+      this.clearDrags();
       this.isRoundActive = false;
       clearInterval(this.timerInterval);
       sounds.playWrong();
@@ -3463,6 +3537,7 @@
     }
     // 顯示大會總結算頒獎盛典 (Championship Podium Ceremony)
     showPodiumCeremony() {
+      this.clearDrags();
       this.isRoundActive = false;
       clearInterval(this.timerInterval);
       sounds.playRoundWin();
@@ -3626,18 +3701,24 @@
       </div>
     `;
       card.addEventListener("pointerdown", (e) => {
-        if (this.gameMode === "vs") {
-          const player = e.clientX < window.innerWidth / 2 ? "P1" : "P2";
-          const takenBy = card.getAttribute("data-taken-by") || "";
-          if (takenBy.includes(player)) {
-            this.showFloatingScore(e.clientX, e.clientY, `\u26A0\uFE0F ${player} \u5DF2\u62FF\u904E\u6B64\u5668\u6750\uFF01`, "#FC8181");
-            sounds.playWrong();
-            return;
+        if (e.button !== 0 || !this.isRoundActive || this.isPaused) return;
+        const owner = this.isMultiplayerMode ? e.clientX < innerWidth / 2 ? "P1" : "P2" : "mouse";
+        if (this.activeGrabs.has(owner) || card.classList.contains("is-dragged")) return;
+        if (this.activeGrabs.has(0) || this.activeGrabs.has(1)) return;
+        if (this.isMultiplayerMode) {
+          const player = owner;
+          if (this.gameMode === "vs") {
+            const takenBy = card.getAttribute("data-taken-by") || "";
+            if (takenBy.includes(player)) {
+              this.showFloatingScore(e.clientX, e.clientY, `\u26A0\uFE0F ${player} \u5DF2\u62FF\u904E\u6B64\u5668\u6750\uFF01`, "#FC8181");
+              sounds.playWrong();
+              return;
+            }
           }
-          this.startGrab(player, item, card, e.clientX, e.clientY);
-        } else {
-          this.startGrab("mouse", item, card, e.clientX, e.clientY);
         }
+        this.pointerOwners.set(e.pointerId, owner);
+        if (card.hasPointerCapture(e.pointerId) === false && e.isTrusted) card.setPointerCapture(e.pointerId);
+        this.startGrab(owner, item, card, e.clientX, e.clientY);
       });
       return card;
     }
@@ -3720,6 +3801,7 @@
     }
     pauseGame() {
       if (!this.hasGameStarted || !this.isRoundActive || this.isPaused) return;
+      this.clearDrags();
       this.isPaused = true;
       this.updatePauseButtonUI(true);
       this.showPauseModal();
