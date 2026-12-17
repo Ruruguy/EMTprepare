@@ -236,3 +236,21 @@
   transform: scale(1.6);
   background-color: #EB6A5B !important;
 }
+
+[id^="gesture-cursor-"] {
+  opacity: 0;
+  z-index: 55;
+}
+
+[id^="cursor-label-"] {
+  top: -2.6rem;
+  white-space: nowrap;
+  font-size: 13px;
+  padding: 4px 10px;
+  border: 2px solid white;
+  box-shadow: 0 2px 8px #20150c55;
+}
+
+.table-item-card:focus-visible {
+  outline: 3px solid #3182ce;
+}

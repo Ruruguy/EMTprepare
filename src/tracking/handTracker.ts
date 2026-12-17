@@ -32,7 +32,7 @@ export class HandTracker {
   private hands: any = null;
 
   private isRunning: boolean = false;
-  private maxHands: number = 2; // 支援同時 2 位玩家同屏互動
+  private maxHands: number = 4; // 支援偵測最多 4 隻手（避免單側玩家雙手入鏡時擠掉另一側玩家）
   private isMultiplayerMode: boolean = false; // 單人模式下所有偵測到的手全歸屬 P1
 
   // 雙手平滑濾波紀錄
@@ -159,21 +159,35 @@ export class HandTracker {
     // 清空畫布
     this.ctx.clearRect(0, 0, w, h);
 
+    // 雙人模式下繪製畫面中央左右分區輔助基準線 (左半畫面 = 1P / 右半畫面 = 2P)
+    if (this.isMultiplayerMode) {
+      this.drawZoneDivider(w, h);
+    }
+
     const activeHands: SingleHandState[] = [];
 
     if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
-      // 擷取前兩隻被偵測到的手
-      const detectedRaw = results.multiHandLandmarks.slice(0, 2).map((landmarks: any[], originalIdx: number) => {
+      // 解析所有偵測到的手部特徵與鏡像螢幕座標
+      const detectedRaw = results.multiHandLandmarks.map((landmarks: any[], originalIdx: number) => {
         const thumb = landmarks[4];
         const index = landmarks[8];
         const wrist = landmarks[0];
         const middleKnuckle = landmarks[9];
 
-        // 鏡像座標翻轉 (Mirror)
+        // 鏡像座標翻轉 (Mirror: 0 為畫面最左，1 為畫面最右)
         const mirroredThumbX = 1 - thumb.x;
         const mirroredIndexX = 1 - index.x;
+        const mirroredWristX = 1 - wrist.x;
+        const mirroredPalmX = 1 - middleKnuckle.x;
+
         const rawX = (mirroredThumbX + mirroredIndexX) / 2;
         const rawY = (thumb.y + index.y) / 2;
+
+        // 結合「手腕→前臂身體延伸向量」與「手部位置」計算該名玩家與手所在的畫面左右位置：
+        // 站在畫面左半邊的人，手腕與前臂源頭必定在左側 (< 0.5) => 1P
+        // 站在畫面右半邊的人，手腕與前臂源頭必定在右側 (>= 0.5) => 2P
+        const forearmOriginX = Math.max(0, Math.min(1, mirroredWristX + (mirroredWristX - mirroredPalmX) * 0.85));
+        const personAnchorX = forearmOriginX * 0.55 + mirroredWristX * 0.25 + rawX * 0.20;
 
         const palmDist = Math.max(0.001, Math.hypot((wrist.x - middleKnuckle.x) * aspect, wrist.y - middleKnuckle.y));
         const pinchDist = Math.hypot((thumb.x - index.x) * aspect, thumb.y - index.y);
@@ -184,6 +198,7 @@ export class HandTracker {
           landmarks,
           rawX,
           rawY,
+          personAnchorX,
           minPinchDist: pinchDist,
           pinchThreshold,
           releaseThreshold,
@@ -191,26 +206,74 @@ export class HandTracker {
         };
       });
 
-      // 比較兩種配對，讓手勢輸出順序改變時仍沿用上一幀的玩家。
-      const cost = (index: number, id: number) => {
-        const hand = detectedRaw[index];
-        if (!hand) return 0;
-        const previous = this.smoothCoords[id];
-        if (previous) return Math.hypot(hand.rawX - previous.x, hand.rawY - previous.y);
-        const side = this.isMultiplayerMode ? Math.abs(hand.rawX - id) : id;
-        return 0.45 + 0.1 * side;
-      };
-      const swap = cost(0, 1) + cost(1, 0) < cost(0, 0) + cost(1, 1);
-      detectedRaw.forEach((hData, handIdx) => {
-        const handId = swap ? 1 - handIdx : handIdx;
+      // 決定每隻手歸屬的 handId (0 = 1P 畫面左半邊, 1 = 2P 畫面右半邊)
+      const assignedHands: Array<{ handId: number; hData: typeof detectedRaw[0] }> = [];
+
+      if (this.isMultiplayerMode) {
+        // 雙人模式 (Co-op / VS)：嚴格依據畫面左半部 (< 0.5) 為 1P、畫面右半部 (>= 0.5) 為 2P
+        const leftZoneHands: typeof detectedRaw = [];
+        const rightZoneHands: typeof detectedRaw = [];
+
+        detectedRaw.forEach((h) => {
+          // 若某側玩家正處於捏合拖曳器材中，沿著連續軌跡維持其原側 1P/2P 身分，直到鬆手為止
+          const prev0 = this.smoothCoords[0];
+          const prev1 = this.smoothCoords[1];
+          const distTo0 = prev0 ? Math.hypot(h.rawX - prev0.x, h.rawY - prev0.y) : 999;
+          const distTo1 = prev1 ? Math.hypot(h.rawX - prev1.x, h.rawY - prev1.y) : 999;
+
+          if (this.pinchStates[0] && distTo0 < 0.20 && distTo0 < distTo1) {
+            leftZoneHands.push(h);
+          } else if (this.pinchStates[1] && distTo1 < 0.20 && distTo1 < distTo0) {
+            rightZoneHands.push(h);
+          } else if (h.personAnchorX < 0.5) {
+            // 畫面左半邊偵測到的人與手 -> 固定為 1P
+            leftZoneHands.push(h);
+          } else {
+            // 畫面右半邊偵測到的人與手 -> 固定為 2P
+            rightZoneHands.push(h);
+          }
+        });
+
+        // 從左半部候選手中選出 1P (handId = 0) 的主手（優先選正在捏合或最靠近上一幀位置的手）
+        const pickBestHandForSlot = (candidates: typeof detectedRaw, slotId: number) => {
+          if (candidates.length === 0) return null;
+          if (candidates.length === 1) return candidates[0];
+          const prev = this.smoothCoords[slotId];
+          return candidates.slice().sort((a, b) => {
+            const aPinch = a.minPinchDist < a.releaseThreshold ? 1 : 0;
+            const bPinch = b.minPinchDist < b.releaseThreshold ? 1 : 0;
+            if (aPinch !== bPinch) return bPinch - aPinch;
+            if (prev) {
+              const dA = Math.hypot(a.rawX - prev.x, a.rawY - prev.y);
+              const dB = Math.hypot(b.rawX - prev.x, b.rawY - prev.y);
+              return dA - dB;
+            }
+            return a.rawY - b.rawY;
+          })[0];
+        };
+
+        const p1Hand = pickBestHandForSlot(leftZoneHands, 0);
+        const p2Hand = pickBestHandForSlot(rightZoneHands, 1);
+
+        if (p1Hand) assignedHands.push({ handId: 0, hData: p1Hand });
+        if (p2Hand) assignedHands.push({ handId: 1, hData: p2Hand });
+      } else {
+        // 單人模式 (1P)：全畫面皆為 1P，最多取前 2 隻手作為主副手
+        const sortedSingle = detectedRaw.slice(0, 2).sort((a, b) => a.personAnchorX - b.personAnchorX);
+        sortedSingle.forEach((hData, idx) => {
+          assignedHands.push({ handId: idx, hData });
+        });
+      }
+
+      assignedHands.forEach(({ handId, hData }) => {
         this.lastSeen.set(handId, now);
         const isP1 = !this.isMultiplayerMode || handId === 0;
         const color = isP1 ? '#3182CE' : '#E07A5F';
         const accentColor = isP1 ? '#63B3ED' : '#F6AD55';
 
-        let label = isP1 ? 'P1 救護員' : 'P2 救護員';
-        if (!this.isMultiplayerMode && detectedRaw.length > 1) {
-          label = handId === 0 ? 'P1 救護員' : 'P1 (副手)';
+        let label = isP1 ? '1P 救護員' : '2P 救護員';
+        if (!this.isMultiplayerMode && assignedHands.length > 1) {
+          label = handId === 0 ? '1P (左手)' : '1P (右手)';
         }
 
         // 靈敏且防誤觸的遲滯捏合狀態切換
@@ -277,6 +340,55 @@ export class HandTracker {
     if (this.onStateChangeCallback) {
       this.onStateChangeCallback(this.currentMultiState);
     }
+  }
+
+  // 繪製雙人模式左右半屏偵測分區中線與提示 (左半畫面 = 1P / 右半畫面 = 2P)
+  private drawZoneDivider(w: number, h: number) {
+    if (!this.ctx) return;
+    const midX = w / 2;
+
+    this.ctx.save();
+
+    // 中央柔和虛線分界
+    this.ctx.beginPath();
+    this.ctx.setLineDash([8, 8]);
+    this.ctx.moveTo(midX, 72);
+    this.ctx.lineTo(midX, h - 200);
+    this.ctx.strokeStyle = 'rgba(255, 253, 249, 0.45)';
+    this.ctx.lineWidth = 2;
+    this.ctx.stroke();
+    this.ctx.setLineDash([]);
+
+    // 中央分區小膠囊標籤
+    const badgeY = h - 222;
+    if (badgeY > 140) {
+      // 左側 1P 區標籤
+      this.ctx.fillStyle = 'rgba(79, 148, 196, 0.82)';
+      this.ctx.beginPath();
+      this.ctx.roundRect(midX - 118, badgeY - 12, 110, 24, 12);
+      this.ctx.fill();
+      this.ctx.strokeStyle = '#463529';
+      this.ctx.lineWidth = 1.5;
+      this.ctx.stroke();
+
+      // 右側 2P 區標籤
+      this.ctx.fillStyle = 'rgba(235, 106, 91, 0.82)';
+      this.ctx.beginPath();
+      this.ctx.roundRect(midX + 8, badgeY - 12, 110, 24, 12);
+      this.ctx.fill();
+      this.ctx.strokeStyle = '#463529';
+      this.ctx.lineWidth = 1.5;
+      this.ctx.stroke();
+
+      this.ctx.fillStyle = '#FFFDF9';
+      this.ctx.font = '900 11px "Zen Maru Gothic", sans-serif';
+      this.ctx.textAlign = 'center';
+      this.ctx.textBaseline = 'middle';
+      this.ctx.fillText('◀ 左側畫面：1P', midX - 63, badgeY);
+      this.ctx.fillText('右側畫面：2P ▶', midX + 63, badgeY);
+    }
+
+    this.ctx.restore();
   }
 
   // 繪製單手骨架（文青半透明細緻線條）
@@ -350,8 +462,7 @@ export class HandTracker {
     const thumbY = landmarks[4].y * h;
     const indexX = (1 - landmarks[8].x) * w;
     const indexY = landmarks[8].y * h;
-    const midX = (thumbX + indexX) / 2;
-    const midY = (thumbY + indexY) / 2;
+
 
     this.ctx.beginPath();
     this.ctx.setLineDash([4, 4]);
@@ -361,21 +472,6 @@ export class HandTracker {
     this.ctx.lineWidth = 2;
     this.ctx.stroke();
     this.ctx.setLineDash([]);
-
-    // 標籤徽章 (P1 / P2 浮空在指尖旁)
-    this.ctx.fillStyle = mainColor;
-    this.ctx.beginPath();
-    this.ctx.roundRect(midX - 32, midY - 32, 64, 20, 10);
-    this.ctx.fill();
-    this.ctx.strokeStyle = '#FFFFFF';
-    this.ctx.lineWidth = 1.5;
-    this.ctx.stroke();
-
-    this.ctx.fillStyle = '#FFFFFF';
-    this.ctx.font = 'bold 10px sans-serif';
-    this.ctx.textAlign = 'center';
-    this.ctx.textBaseline = 'middle';
-    this.ctx.fillText(isPinching ? `${label} 抓取` : label, midX, midY - 22);
 
     this.ctx.restore();
   }

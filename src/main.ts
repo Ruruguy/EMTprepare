@@ -97,6 +97,7 @@ class GameApp {
   private shelfItems: MedicalItem[] = [];
 
   // 各玩家/手部抓取狀態 (Key: 0 為 P1, 1 為 P2, 'mouse' 為滑鼠/觸控)
+  private pointerOwners = new Map<number, string>();
   private activeGrabs: Map<number | string, GrabState> = new Map();
   private prevPinchStates: { [key: number]: boolean } = { 0: false, 1: false };
 
@@ -331,35 +332,35 @@ class GameApp {
       }
     });
 
-    // 滑鼠與觸控事件
-    window.addEventListener('pointermove', (e) => {
-      if (this.handTracker.getMultiState().handsCount === 0) {
-        const c0 = this.cursors[0];
-        c0.container.style.opacity = '1';
-        c0.container.style.left = `${e.clientX}px`;
-        c0.container.style.top = `${e.clientY}px`;
-
-        const activeOwner = this.activeGrabs.has('mouse') ? 'mouse' : (this.activeGrabs.has('P1') ? 'P1' : (this.activeGrabs.has('P2') ? 'P2' : null));
-        if (activeOwner) {
-          this.updateGhostPosition(e.clientX, e.clientY, activeOwner);
-          this.checkBagHover(e.clientX, e.clientY, activeOwner);
-        }
-      }
+    // 滑鼠與觸控事件 (雙人模式下同步遵循：左半畫面為 1P，右半畫面為 2P)
+    window.addEventListener('pointermove', e => {
+      const owner = this.pointerOwners.get(e.pointerId);
+      if (!owner) return;
+      this.updateGhostPosition(e.clientX, e.clientY, owner);
+      this.checkBagHover(e.clientX, e.clientY, owner);
     });
 
-    window.addEventListener('pointerup', (e) => {
-      if (this.activeGrabs.has('mouse')) {
-        this.evaluateDrop('mouse', e.clientX, e.clientY);
-      } else if (this.activeGrabs.has('P1')) {
-        this.evaluateDrop('P1', e.clientX, e.clientY);
-      } else if (this.activeGrabs.has('P2')) {
-        this.evaluateDrop('P2', e.clientX, e.clientY);
-      }
-    });
+    const finishPointer = (e: PointerEvent) => {
+      const owner = this.pointerOwners.get(e.pointerId);
+      if (!owner) return;
+      this.pointerOwners.delete(e.pointerId);
+      if (e.type === 'pointerup') this.checkPinchDrop(owner, e.clientX, e.clientY);
+      else this.cancelGrab(owner);
+    };
+    window.addEventListener('pointerup', finishPointer);
+    window.addEventListener('pointercancel', finishPointer);
+    window.addEventListener('lostpointercapture', finishPointer);
+    window.addEventListener('blur', () => this.clearDrags());
+  }
+
+  private clearDrags() {
+    this.pointerOwners.clear();
+    for (const owner of this.activeGrabs.keys()) this.cancelGrab(owner);
   }
 
   // 設定遊玩模式 (1P 單人 / 2P 合作 / 2P 競速對決)
   public setGameMode(mode: GameMode) {
+    this.clearDrags();
     this.gameMode = mode;
     this.isMultiplayerMode = (mode !== '1p');
     if (this.handTracker) {
@@ -454,7 +455,7 @@ class GameApp {
 
         const label = document.getElementById(`cursor-label-${idx}`);
         const caption = `${isP1Hand ? '1P' : '2P'} · ${hand.isPinching ? '捏合' : '張開'}`;
-        if (label && label.textContent !== caption) label.textContent = caption;
+
         if (hand.isPinching) {
           cursorObj.ring.className = 'w-10 h-10 rounded-full border-2 border-orange-400 bg-orange-400/40 flex items-center justify-center scale-90 transition-all shadow-lg';
         } else {
@@ -473,6 +474,9 @@ class GameApp {
           this.checkBagHover(hand.cursorScreenX, hand.cursorScreenY, idx);
         }
 
+        const held = this.activeGrabs.get(idx);
+        const status = held ? `${isP1Hand ? '1P' : '2P'} · ${held.item.name}` : caption;
+        if (label && label.textContent !== status) label.textContent = status;
         this.prevPinchStates[idx] = hand.isPinching;
       } else {
         if (multiState.temporarilyMissing?.includes(idx)) return;
@@ -533,7 +537,7 @@ class GameApp {
 
   // 抓取判定 (利用擴大磁吸半徑精準抓取最接近之器材卡片)
   private checkPinchGrab(handId: number | string, x: number, y: number) {
-    if (!this.isRoundActive || this.isPaused || this.activeGrabs.has(handId)) return;
+    if (this.pointerOwners.size || !this.isRoundActive || this.isPaused || this.activeGrabs.has(handId)) return;
     if (!this.isMultiplayerMode && this.activeGrabs.size > 0) return;
 
     const player: 'P1' | 'P2' = (!this.isMultiplayerMode || handId === 0 || handId === 'P1') ? 'P1' : 'P2';
@@ -1014,6 +1018,7 @@ class GameApp {
     this.p2Collected.clear();
     this.finisherBonusAwarded = false;
     this.setGameMode(this.gameMode);
+    this.clearDrags();
     this.isRoundActive = false;
   }
 
@@ -1073,6 +1078,7 @@ class GameApp {
   }
 
   private startRound() {
+    this.clearDrags();
     this.isRoundActive = true;
     this.isPaused = false;
     this.updatePauseButtonUI(false);
@@ -1118,6 +1124,7 @@ class GameApp {
 
   // 回合勝利過關結算 (拿取完整多加 20 分)
   private handleRoundVictory(finishingBonus: number, finisher: string) {
+    this.clearDrags();
     this.isRoundActive = false;
     clearInterval(this.timerInterval);
 
@@ -1175,6 +1182,7 @@ class GameApp {
   }
 
   private handleRoundTimeout() {
+    this.clearDrags();
     this.isRoundActive = false;
     clearInterval(this.timerInterval);
 
@@ -1243,6 +1251,7 @@ class GameApp {
 
   // 顯示大會總結算頒獎盛典 (Championship Podium Ceremony)
   private showPodiumCeremony() {
+    this.clearDrags();
     this.isRoundActive = false;
     clearInterval(this.timerInterval);
 
@@ -1435,20 +1444,26 @@ class GameApp {
       </div>
     `;
 
-    // 支援滑鼠/觸控拖曳
-    card.addEventListener('pointerdown', (e: any) => {
-      if (this.gameMode === 'vs') {
-        const player: 'P1' | 'P2' = e.clientX < window.innerWidth / 2 ? 'P1' : 'P2';
-        const takenBy = card.getAttribute('data-taken-by') || '';
-        if (takenBy.includes(player)) {
-          this.showFloatingScore(e.clientX, e.clientY, `⚠️ ${player} 已拿過此器材！`, '#FC8181');
-          sounds.playWrong();
-          return;
+    // 支援滑鼠/觸控拖曳 (雙人模式下左半畫面為 1P，右半畫面為 2P)
+    card.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || !this.isRoundActive || this.isPaused) return;
+      const owner = this.isMultiplayerMode ? (e.clientX < innerWidth / 2 ? 'P1' : 'P2') : 'mouse';
+      if (this.activeGrabs.has(owner) || card.classList.contains('is-dragged')) return;
+      if (this.activeGrabs.has(0) || this.activeGrabs.has(1)) return;
+      if (this.isMultiplayerMode) {
+        const player = owner;
+        if (this.gameMode === 'vs') {
+          const takenBy = card.getAttribute('data-taken-by') || '';
+          if (takenBy.includes(player)) {
+            this.showFloatingScore(e.clientX, e.clientY, `⚠️ ${player} 已拿過此器材！`, '#FC8181');
+            sounds.playWrong();
+            return;
+          }
         }
-        this.startGrab(player, item, card, e.clientX, e.clientY);
-      } else {
-        this.startGrab('mouse', item, card, e.clientX, e.clientY);
       }
+      this.pointerOwners.set(e.pointerId, owner);
+      if (card.hasPointerCapture(e.pointerId) === false && e.isTrusted) card.setPointerCapture(e.pointerId);
+      this.startGrab(owner, item, card, e.clientX, e.clientY);
     });
 
     return card;
@@ -1570,6 +1585,7 @@ class GameApp {
 
   public pauseGame() {
     if (!this.hasGameStarted || !this.isRoundActive || this.isPaused) return;
+    this.clearDrags();
     this.isPaused = true;
     this.updatePauseButtonUI(true);
     this.showPauseModal();
