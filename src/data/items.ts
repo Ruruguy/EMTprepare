@@ -677,7 +677,7 @@ export const MEDICAL_ITEMS: MedicalItem[] = [
     enName: 'Patient Blanket',
     category: 'special',
     categoryName: '特殊包與工具',
-    desc: '保暖棉被，預防創傷三機（低體溫、酸中毒、凝血功能障礙）。',
+    desc: '保暖棉被，預防創傷致死三聯徵（低體溫、酸中毒、凝血功能障礙）。',
     indication: '各類創傷保暖、失血性休克預防低體溫、安撫患者。',
     svg: `<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
       <!-- 蓬鬆厚實折疊暖黃毛毯底層 -->
@@ -788,7 +788,7 @@ export const MEDICAL_ITEMS: MedicalItem[] = [
     enName: 'PPE Isolation Gown',
     category: 'ppe',
     categoryName: '防護與衛生',
-    desc: '拋棄式防液體滲透隔離衣，全方位保護救護人員驅幹與手臂。',
+    desc: '拋棄式防液體滲透隔離衣，全方位保護救護人員軀幹與手臂。',
     indication: '大量血液噴濺風險、傳染病疑似個案、分娩急救。',
     svg: `<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
       <!-- 柔和鵝黃色防水隔離衣本體 -->

@@ -271,9 +271,9 @@ class GameApp {
         this.maxRounds = rounds;
 
         roundBtns.forEach((b) => {
-          b.className = 'round-select-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-[#D4C4A8] bg-[#F4EFE6] text-[#5C4D3C] hover:bg-[#E07A5F] hover:text-white transition-all shadow-sm';
+          b.className = 'round-select-btn px-3 py-1.5 rounded-xl text-xs font-black border-2 border-[#463529] bg-[#FFFDF9] text-[#463529] hover:bg-[#FDF0C9] transition-all shadow-[0_2px_0_#463529] cursor-pointer';
         });
-        target.className = 'round-select-btn px-3.5 py-1.5 rounded-xl text-xs font-black border-2 border-white bg-[#E07A5F] text-white shadow-md transition-all scale-105 active-round-btn';
+        target.className = 'round-select-btn px-3.5 py-1.5 rounded-xl text-xs font-black border-2 border-[#463529] bg-[#EB6A5B] text-white shadow-[0_3px_0_#463529] transition-all scale-105 active-round-btn cursor-pointer';
 
         this.updateHUD();
         sounds.playGrab();
@@ -410,9 +410,9 @@ class GameApp {
     modeBtns.forEach((btn) => {
       const m = btn.getAttribute('data-mode');
       if (m === mode) {
-        btn.className = 'mode-select-btn px-4 py-1.5 rounded-xl text-xs font-black border-2 border-white bg-[#E07A5F] text-white shadow-md transition-all scale-105 active-mode-btn cursor-pointer';
+        btn.className = 'mode-select-btn px-4 py-1.5 rounded-xl text-xs font-black border-2 border-[#463529] bg-[#EB6A5B] text-white shadow-[0_3px_0_#463529] transition-all scale-105 active-mode-btn cursor-pointer';
       } else {
-        btn.className = 'mode-select-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-[#D4C4A8] bg-[#F4EFE6] text-[#5C4D3C] hover:bg-[#E07A5F] hover:text-white transition-all shadow-sm cursor-pointer';
+        btn.className = 'mode-select-btn px-3 py-1.5 rounded-xl text-xs font-black border-2 border-[#463529] bg-[#FFFDF9] text-[#463529] hover:bg-[#FDF0C9] transition-all shadow-[0_2px_0_#463529] cursor-pointer';
       }
     });
 
@@ -1134,7 +1134,7 @@ class GameApp {
     const totalScore = this.p1Score + this.p2Score;
 
     document.getElementById('modal-banner')!.innerHTML = '🏆';
-    document.getElementById('modal-banner')!.className = 'w-16 h-16 rounded-full mx-auto mb-3 flex items-center justify-center text-3xl border-2 border-[#383531] bg-[#48BB78] text-white shadow-lg';
+    document.getElementById('modal-banner')!.className = 'w-16 h-16 rounded-full mx-auto mb-3 flex items-center justify-center text-3xl border-[2.5px] border-[#463529] bg-[#7CB69D] text-white shadow-[0_3px_0_#463529]';
     document.getElementById('modal-title')!.textContent = '出勤處置完美收齊！';
     document.getElementById('modal-subtitle')!.textContent = `第 ${this.currentRound} 回合・由 ${finisher} 完成最終收齊`;
 
@@ -1177,6 +1177,7 @@ class GameApp {
 
     document.getElementById('modal-rationale')!.textContent = this.currentScenario.rationale;
     document.getElementById('modal-tip')!.textContent = this.currentScenario.tip;
+    this.renderModalRequiredItems();
 
     this.showRoundModal();
   }
@@ -1192,7 +1193,7 @@ class GameApp {
     const totalScore = this.p1Score + this.p2Score;
 
     document.getElementById('modal-banner')!.innerHTML = '⏳';
-    document.getElementById('modal-banner')!.className = 'w-16 h-16 rounded-full mx-auto mb-3 flex items-center justify-center text-3xl border-2 border-[#383531] bg-[#E07A5F] text-white shadow-lg';
+    document.getElementById('modal-banner')!.className = 'w-16 h-16 rounded-full mx-auto mb-3 flex items-center justify-center text-3xl border-[2.5px] border-[#463529] bg-[#EB6A5B] text-white shadow-[0_3px_0_#463529]';
     document.getElementById('modal-title')!.textContent = '30秒出勤時間耗盡！';
     document.getElementById('modal-subtitle')!.textContent = '緊急狀況刻不容緩，請再接再厲！';
 
@@ -1235,6 +1236,7 @@ class GameApp {
 
     document.getElementById('modal-rationale')!.textContent = this.currentScenario.rationale;
     document.getElementById('modal-tip')!.textContent = this.currentScenario.tip;
+    this.renderModalRequiredItems();
 
     this.showRoundModal();
   }
@@ -1242,6 +1244,21 @@ class GameApp {
   private showRoundModal() {
     this.roundModalEl.classList.remove('hidden');
     setTimeout(() => this.roundModalEl.classList.remove('opacity-0'), 10);
+  }
+
+  private renderModalRequiredItems() {
+    const container = document.getElementById('modal-required-items');
+    if (!container || !this.currentScenario) return;
+    container.innerHTML = this.currentScenario.requiredItemIds.map(id => {
+      const item = getItemById(id);
+      if (!item) return '';
+      return `
+        <div class="flex flex-col items-center p-2 bg-[#FFFDF9] rounded-2xl border-2 border-[#463529] shadow-[0_2px_0_#D5C7B2]">
+          <div class="w-11 h-11 flex items-center justify-center">${item.svg}</div>
+          <span class="text-[11px] font-black text-[#463529] text-center leading-tight mt-1">${item.name}</span>
+        </div>
+      `;
+    }).join('');
   }
 
   private hideRoundModal() {
@@ -1293,29 +1310,29 @@ class GameApp {
       const p2PodiumRank = isTie ? 1 : (isP1Win ? 2 : 1);
 
       stageEl.innerHTML = `
-        <!-- P1 救護員頒獎位 -->
+        <!-- 1P 救護員頒獎位 -->
         <div class="flex-1 flex flex-col items-center">
           <div class="text-3xl mb-1.5 ${p1PodiumRank === 1 ? 'animate-bounce' : ''}">${p1PodiumRank === 1 ? '🥇' : '🥈'}</div>
-          <div class="text-xs font-black text-[#3182CE] bg-blue-100 px-3 py-1 rounded-full border border-blue-300 mb-1">
-            P1 救護員
+          <div class="text-xs font-black text-[#463529] bg-[#D6ECF9] px-3 py-1 rounded-full border-2 border-[#463529] mb-1">
+            1P 救護員
           </div>
-          <div class="text-lg font-black text-[#2D3748] mb-2">${this.p1Score} 分</div>
-          <div class="w-full ${p1PodiumRank === 1 ? 'h-32 bg-gradient-to-t from-blue-500 to-blue-400' : 'h-24 bg-gradient-to-t from-blue-300 to-blue-200'} rounded-t-2xl border-2 border-[#383531] flex flex-col items-center justify-center text-white shadow-md">
+          <div class="text-lg font-black text-[#463529] mb-2">${this.p1Score} 分</div>
+          <div class="w-full ${p1PodiumRank === 1 ? 'h-32 bg-[#4F94C4]' : 'h-24 bg-[#6BB2E2]'} rounded-t-2xl border-[2.5px] border-[#463529] flex flex-col items-center justify-center text-white shadow-[0_-2px_0_rgba(255,255,255,0.4)_inset]">
             <span class="text-2xl font-black">${p1PodiumRank === 1 ? 'CHAMPION' : '2ND'}</span>
-            <span class="text-[10px] font-bold opacity-90">${p1PodiumRank === 1 ? '冠軍 MVP' : '卓越救護員'}</span>
+            <span class="text-[10px] font-bold opacity-95">${p1PodiumRank === 1 ? '冠軍 MVP' : '卓越救護員'}</span>
           </div>
         </div>
 
-        <!-- P2 救護員頒獎位 -->
+        <!-- 2P 救護員頒獎位 -->
         <div class="flex-1 flex flex-col items-center">
           <div class="text-3xl mb-1.5 ${p2PodiumRank === 1 ? 'animate-bounce' : ''}">${p2PodiumRank === 1 ? '🥇' : '🥈'}</div>
-          <div class="text-xs font-black text-[#E07A5F] bg-orange-100 px-3 py-1 rounded-full border border-orange-300 mb-1">
-            P2 救護員
+          <div class="text-xs font-black text-[#463529] bg-[#FAD4CF] px-3 py-1 rounded-full border-2 border-[#463529] mb-1">
+            2P 救護員
           </div>
-          <div class="text-lg font-black text-[#2D3748] mb-2">${this.p2Score} 分</div>
-          <div class="w-full ${p2PodiumRank === 1 ? 'h-32 bg-gradient-to-t from-orange-500 to-orange-400' : 'h-24 bg-gradient-to-t from-orange-300 to-orange-200'} rounded-t-2xl border-2 border-[#383531] flex flex-col items-center justify-center text-white shadow-md">
+          <div class="text-lg font-black text-[#463529] mb-2">${this.p2Score} 分</div>
+          <div class="w-full ${p2PodiumRank === 1 ? 'h-32 bg-[#EB6A5B]' : 'h-24 bg-[#F8AD9D]'} rounded-t-2xl border-[2.5px] border-[#463529] flex flex-col items-center justify-center text-white shadow-[0_-2px_0_rgba(255,255,255,0.4)_inset]">
             <span class="text-2xl font-black">${p2PodiumRank === 1 ? 'CHAMPION' : '2ND'}</span>
-            <span class="text-[10px] font-bold opacity-90">${p2PodiumRank === 1 ? '冠軍 MVP' : '卓越救護員'}</span>
+            <span class="text-[10px] font-bold opacity-95">${p2PodiumRank === 1 ? '冠軍 MVP' : '卓越救護員'}</span>
           </div>
         </div>
       `;
@@ -1345,17 +1362,17 @@ class GameApp {
 
     // 數據統計網格
     statsEl.innerHTML = `
-      <div class="p-2 bg-white rounded-xl border border-[#D4C4A8]/40 shadow-sm">
-        <div class="text-[#718096] text-[10px] font-bold">挑戰出勤題數</div>
-        <div class="text-base font-black text-[#2D3748] mt-0.5">${this.maxRounds} 趟</div>
+      <div class="p-2 bg-[#FFFDF9] rounded-xl border-2 border-[#463529] shadow-[0_2px_0_#D5C7B2]">
+        <div class="text-[#7A6352] text-[10px] font-black">挑戰出勤題數</div>
+        <div class="text-base font-black text-[#463529] mt-0.5">${this.maxRounds} 趟</div>
       </div>
-      <div class="p-2 bg-white rounded-xl border border-[#D4C4A8]/40 shadow-sm">
-        <div class="text-[#718096] text-[10px] font-bold">團隊累計總分</div>
-        <div class="text-base font-black text-[#C53030] mt-0.5">${totalScore} 分</div>
+      <div class="p-2 bg-[#FFFDF9] rounded-xl border-2 border-[#463529] shadow-[0_2px_0_#D5C7B2]">
+        <div class="text-[#7A6352] text-[10px] font-black">團隊累計總分</div>
+        <div class="text-base font-black text-[#EB6A5B] mt-0.5">${totalScore} 分</div>
       </div>
-      <div class="p-2 bg-white rounded-xl border border-[#D4C4A8]/40 shadow-sm">
-        <div class="text-[#718096] text-[10px] font-bold">耗材精準收齊率</div>
-        <div class="text-base font-black text-[#38A169] mt-0.5">100%</div>
+      <div class="p-2 bg-[#FFFDF9] rounded-xl border-2 border-[#463529] shadow-[0_2px_0_#D5C7B2]">
+        <div class="text-[#7A6352] text-[10px] font-black">完成回合數</div>
+        <div class="text-base font-black text-[#5F9E84] mt-0.5">${this.currentRound}/${this.maxRounds}</div>
       </div>
     `;
 
@@ -1379,6 +1396,28 @@ class GameApp {
     this.scenarioDescEl.textContent = this.currentScenario.description;
     this.scenarioCategoryEl.textContent = this.currentScenario.category;
     this.scenarioPatientEl.textContent = this.currentScenario.patient;
+
+    // 動態更新緊急程度徽章
+    const urgencyMeta = {
+      critical: {
+        text: '🚨 危機出勤',
+        cls: 'bg-[#EB6A5B] text-white border-[#463529] animate-pulse'
+      },
+      high: {
+        text: '⚠️ 緊急出勤',
+        cls: 'bg-[#F6C46A] text-[#463529] border-[#463529]'
+      },
+      medium: {
+        text: '🩹 一般救護',
+        cls: 'bg-[#7CB69D] text-white border-[#463529]'
+      }
+    }[this.currentScenario.urgency];
+    this.scenarioUrgencyEl.textContent = urgencyMeta.text;
+    this.scenarioUrgencyEl.className = `text-xs sm:text-sm font-black px-2.5 py-0.5 rounded-full border-2 shadow-[0_2px_0_#463529] ${urgencyMeta.cls}`;
+    if (this.vsScenarioUrgencyEl) {
+      this.vsScenarioUrgencyEl.textContent = urgencyMeta.text;
+      this.vsScenarioUrgencyEl.className = `text-[10px] sm:text-xs font-black px-2 py-0.5 rounded-full border ${urgencyMeta.cls}`;
+    }
 
     this.targetSlotsEl.innerHTML = this.currentScenario.requiredItemIds.map(id => {
       const item = getItemById(id);
@@ -1476,8 +1515,8 @@ class GameApp {
       .map(id => getItemById(id))
       .filter((i): i is MedicalItem => i !== undefined);
 
-    // 2. 扣除答案後的剩餘耗材庫
-    const otherPool = MEDICAL_ITEMS.filter(i => !this.currentScenario.requiredItemIds.includes(i.id));
+    // 2. 扣除答案與救護包本體後的剩餘耗材庫 (避免出現把「救護包」丟進「救護包」的混淆干擾項)
+    const otherPool = MEDICAL_ITEMS.filter(i => i.id !== 'ems_bag' && !this.currentScenario.requiredItemIds.includes(i.id));
 
     // 3. 桌面固定容納 10 格，剩下的格子從剩餘耗材中隨機抽取填滿
     const totalSlots = 10;
@@ -1518,8 +1557,8 @@ class GameApp {
       // 若有漏在桌外的答案，優先補上
       nextItem = missingAnswers[Math.floor(Math.random() * missingAnswers.length)];
     } else {
-      // 否則從尚未出現在桌上的剩餘器材庫中隨機挑選一項補充
-      const availablePool = MEDICAL_ITEMS.filter(i => !currentOnTableIds.has(i.id));
+      // 否則從尚未出現在桌上的剩餘器材庫中隨機挑選一項補充 (排除 ems_bag 本體)
+      const availablePool = MEDICAL_ITEMS.filter(i => i.id !== 'ems_bag' && !currentOnTableIds.has(i.id));
       if (availablePool.length > 0) {
         nextItem = availablePool[Math.floor(Math.random() * availablePool.length)];
       } else {
@@ -1571,6 +1610,20 @@ class GameApp {
     const p2VsScore = document.getElementById('p2-vs-score-tag');
     if (p1VsScore) p1VsScore.textContent = `${this.p1Score} 分`;
     if (p2VsScore) p2VsScore.textContent = `${this.p2Score} 分`;
+
+    // 更新頂部 30 秒倒數進度條
+    const timerBar = document.getElementById('hud-timer-bar');
+    if (timerBar) {
+      const pct = Math.max(0, Math.min(100, (this.timer / 30) * 100));
+      timerBar.style.width = `${pct}%`;
+      if (this.timer <= 8) {
+        timerBar.style.backgroundColor = '#EB6A5B';
+      } else if (this.timer <= 16) {
+        timerBar.style.backgroundColor = '#F6C46A';
+      } else {
+        timerBar.style.backgroundColor = '#7CB69D';
+      }
+    }
   }
 
   // ================= 暫停與繼續邏輯 =================

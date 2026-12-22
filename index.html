@@ -39,13 +39,13 @@
 
   <link rel="stylesheet" href="./src/style.css" />
 </head>
-<body class="bg-black text-[#2D3748] font-sans select-none overflow-hidden h-screen w-screen relative">
+<body class="bg-[#F6EFE2] text-[#463529] font-sans select-none overflow-hidden h-screen w-screen relative" style="background-image: radial-gradient(#D5C7B2 1.25px, transparent 1.25px); background-size: 22px 22px;">
 
   <!-- ================= 1. 全螢幕視訊攝影鏡頭與手勢骨架畫布 ================= -->
-  <video id="webcam" class="fixed inset-0 w-full h-full object-cover transform -scale-x-100 z-0 bg-stone-900" playsinline muted autoplay></video>
+  <video id="webcam" class="fixed inset-0 w-full h-full object-cover transform -scale-x-100 z-0 opacity-100" playsinline muted autoplay></video>
   
-  <!-- 全視界微暗透光遮罩 -->
-  <div class="fixed inset-0 pointer-events-none z-10 bg-gradient-to-b from-black/45 via-transparent to-black/35"></div>
+  <!-- 全視界溫潤透光遮罩 -->
+  <div class="fixed inset-0 pointer-events-none z-10 bg-gradient-to-b from-[#463529]/15 via-transparent to-[#463529]/20"></div>
   
   <!-- 手勢骨架與軌跡全螢幕畫布 (P1 藍色 / P2 珊瑚橘) -->
   <canvas id="camera-overlay" class="fixed inset-0 w-full h-full pointer-events-none z-20"></canvas>
@@ -67,7 +67,7 @@
             雙人同屏合作 (P1/P2)
           </span>
         </h1>
-        <p class="text-[11px] text-[#7A6352] font-bold">いらすとや手繪插畫風・拿取正確得分・收齊獎勵 +20 分</p>
+        <p class="text-[11px] text-[#7A6352] font-bold">雙手體感救護訓練・拿取正確得分・收齊獎勵 +20 分</p>
       </div>
     </div>
 
@@ -156,6 +156,10 @@
       </button>
     </div>
   </header>
+  <!-- 30 秒倒數進度條 -->
+  <div class="relative z-30 h-1.5 w-full bg-[#E5D9C5]/90 overflow-hidden">
+    <div id="hud-timer-bar" class="h-full bg-[#7CB69D] transition-all duration-500 ease-linear" style="width: 100%;"></div>
+  </div>
 
   <!-- ================= 3. 主遊戲舞台 ================= -->
   <main class="relative z-30 flex-1 h-[calc(100vh-4rem)] flex flex-col justify-between pointer-events-none pb-48 sm:pb-52">
@@ -373,8 +377,8 @@
     <div class="flex items-center justify-between px-2 pb-1 border-b border-white/25">
       <div class="flex items-center gap-2">
         <span class="text-xs sm:text-sm font-black text-[#463529] bg-[#F6C46A] px-2.5 py-0.5 rounded-full border-2 border-[#463529] shadow-[0_1.5px_0_#463529] tracking-wide flex items-center gap-1.5">
-          <span>🎨</span>
-          <span>いらすとや救護器材桌</span>
+          <span>🚑</span>
+          <span>救護器材備品桌</span>
         </span>
         <span class="text-[11px] text-[#FFFDF9] font-bold hidden sm:inline drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
           ・手指捏合或滑鼠拖曳桌面耗材貼紙至上方微笑急救包
@@ -423,79 +427,90 @@
     <div id="ghost-content-1" class="w-full h-full p-1.5 filter drop-shadow"></div>
   </div>
 
-  <!-- 回合過關 / 結算彈窗 Modal (超級雞馬風格計分卡) -->
-  <div id="round-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md hidden opacity-0 transition-opacity duration-300">
-    <div class="w-full max-w-lg bg-[#FAF8F5] border-2 border-[#383531] rounded-3xl shadow-2xl p-6 text-center font-sans">
-      <div id="modal-banner" class="w-16 h-16 rounded-full mx-auto mb-3 flex items-center justify-center text-3xl border-2 border-[#383531] bg-[#48BB78] text-white shadow-lg">
+  <!-- 回合過關 / 結算彈窗 Modal (和紙繪本計分卡) -->
+  <div id="round-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#2D221B]/70 backdrop-blur-md hidden opacity-0 transition-opacity duration-300">
+    <div class="w-full max-w-lg bg-[#FFFDF9] border-[3px] border-[#463529] rounded-[2rem] shadow-[0_10px_0_#463529,0_25px_50px_rgba(0,0,0,0.45)] p-6 text-center font-sans max-h-[92vh] overflow-y-auto">
+      <div id="modal-banner" class="w-16 h-16 rounded-full mx-auto mb-3 flex items-center justify-center text-3xl border-[2.5px] border-[#463529] bg-[#7CB69D] text-white shadow-[0_3px_0_#463529]">
         🎉
       </div>
-      <h2 id="modal-title" class="text-2xl font-black text-[#2D3748]">出勤處置成功！</h2>
-      <p id="modal-subtitle" class="text-xs text-[#718096] mt-1">救護人員反應迅速，病患生命徵象維持穩定！</p>
+      <h2 id="modal-title" class="text-2xl font-black text-[#463529]">出勤處置成功！</h2>
+      <p id="modal-subtitle" class="text-xs font-bold text-[#7A6352] mt-1">救護人員反應迅速，病患生命徵象維持穩定！</p>
 
       <!-- 得分分解卡 (含 P1/P2 各自得分與 +20 完整獎勵) -->
-      <div class="my-4 p-4 bg-[#F4EFE6] rounded-2xl border border-[#383531]/30 flex flex-col gap-2 text-xs">
+      <div class="my-4 p-4 bg-[#F6EFE2] rounded-2xl border-2 border-[#463529] shadow-inner flex flex-col gap-2 text-xs">
         <div id="modal-scores-breakdown" class="flex flex-col gap-1.5">
           <!-- 動態注入各玩家得分 -->
         </div>
-        <div class="flex justify-between font-bold text-[#38A169]">
+        <div class="flex justify-between font-black text-[#5F9E84]">
           <span>收齊完整獎勵 (Completion Bonus)：</span>
           <span id="modal-score-bonus">+20 分</span>
         </div>
-        <div class="w-full h-px bg-[#383531]/20 my-1"></div>
-        <div class="flex justify-between text-sm font-black text-[#2D3748]">
+        <div class="w-full h-0.5 bg-[#D5C7B2] my-1"></div>
+        <div class="flex justify-between text-sm font-black text-[#463529]">
           <span>本輪累計總分：</span>
-          <span id="modal-score-total" class="text-lg text-[#C53030]">0 分</span>
+          <span id="modal-score-total" class="text-lg text-[#EB6A5B]">0 分</span>
+        </div>
+      </div>
+
+      <!-- 正確答案耗材回顧條 -->
+      <div class="mb-3.5 text-left">
+        <div class="text-xs font-black text-[#463529] mb-1.5 flex items-center gap-1.5">
+          <span>🎒</span>
+          <span>本題標準處置耗材：</span>
+        </div>
+        <div id="modal-required-items" class="grid grid-cols-3 gap-2">
+          <!-- 動態注入本題正確耗材縮圖與名稱 -->
         </div>
       </div>
 
       <!-- EMT 專業處置教學小百科卡片 -->
-      <div class="text-left p-3.5 bg-white rounded-2xl border border-[#383531]/30 mb-5 text-xs text-[#4A5568] leading-relaxed">
-        <div class="font-bold text-[#2D3748] mb-1 flex items-center gap-1.5">
+      <div class="text-left p-3.5 bg-[#FDF0C9]/65 rounded-2xl border-2 border-[#463529] mb-5 text-xs text-[#5C4738] leading-relaxed">
+        <div class="font-black text-[#463529] mb-1 flex items-center gap-1.5">
           <span>🩺</span>
           <span>救護技術員處置重點：</span>
         </div>
-        <p id="modal-rationale">...</p>
-        <p id="modal-tip" class="mt-1.5 text-[#DD6B20] font-semibold">...</p>
+        <p id="modal-rationale" class="font-medium">...</p>
+        <p id="modal-tip" class="mt-1.5 text-[#D85344] font-black">...</p>
       </div>
 
       <!-- 下一關按鈕 -->
-      <button id="modal-next-btn" class="w-full py-3 bg-[#E07A5F] hover:bg-[#D46B50] text-white font-bold rounded-2xl border-2 border-[#383531] shadow-md transition-all active:scale-95 text-sm tracking-wide">
+      <button id="modal-next-btn" class="w-full py-3.5 bg-[#EB6A5B] hover:bg-[#D85344] text-white font-black rounded-2xl border-2 border-[#463529] shadow-[0_4px_0_#463529] active:translate-y-0.5 active:shadow-[0_2px_0_#463529] transition-all text-sm tracking-wide cursor-pointer">
         下一趟緊急出勤 ➔
       </button>
     </div>
   </div>
 
-  <!-- ================= 6. 遊戲前言指引畫面：救護出勤派遣令 (Dispatch Briefing Modal) ================= -->
-  <div id="dispatch-intro-modal" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-xl transition-all duration-500 font-sans">
-    <div class="relative w-full max-w-2xl bg-[#FAF8F5] border-2 border-[#CBB08C] rounded-[2.25rem] shadow-[0_25px_60px_rgba(0,0,0,0.5)] p-5 sm:p-8 text-center flex flex-col justify-between max-h-[95vh] overflow-y-auto">
+  <!-- ================= 6. 遊戲前言指引畫面：救護出勤派遣令 (Dispatch Briefing Modal - 和紙繪本風格) ================= -->
+  <div id="dispatch-intro-modal" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[#2D221B]/70 backdrop-blur-xl transition-all duration-500 font-sans">
+    <div class="relative w-full max-w-2xl bg-[#FFFDF9] border-[3px] border-[#463529] rounded-[2.25rem] shadow-[0_10px_0_#463529,0_25px_60px_rgba(0,0,0,0.45)] p-5 sm:p-8 text-center flex flex-col justify-between max-h-[95vh] overflow-y-auto">
       
       <!-- 右上角關閉按鈕 -->
-      <button id="btn-close-intro" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/80 hover:bg-[#E07A5F] hover:text-white border border-[#CBB08C] text-[#2D3748] font-bold text-lg flex items-center justify-center transition-colors shadow-sm cursor-pointer z-10" title="關閉派遣簡報">
+      <button id="btn-close-intro" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-[#F6EFE2] hover:bg-[#EB6A5B] hover:text-white border-2 border-[#463529] text-[#463529] font-black text-lg flex items-center justify-center transition-colors shadow-[0_2px_0_#463529] cursor-pointer z-10" title="關閉派遣簡報">
         ✕
       </button>
 
       <!-- 頂部派遣徽章 -->
       <div class="flex flex-col items-center gap-1.5 mb-2">
-        <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#E07A5F] text-white text-[11px] sm:text-xs font-black tracking-widest shadow-md">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#EB6A5B] text-white text-[11px] sm:text-xs font-black tracking-widest border-2 border-[#463529] shadow-[0_2px_0_#463529]">
           <span class="animate-pulse">🚨</span>
           <span>119 救災救護指揮中心・緊急出勤派遣令</span>
         </div>
-        <h1 class="text-xl sm:text-2xl md:text-3xl font-black text-[#2D3748] tracking-tight mt-1">
+        <h1 class="text-xl sm:text-2xl md:text-3xl font-black text-[#463529] tracking-tight mt-1">
           急救耗材特攻隊：隨機救護挑戰
         </h1>
-        <p class="text-xs sm:text-sm text-[#718096] font-medium">
+        <p class="text-xs sm:text-sm text-[#7A6352] font-bold">
           每一趟鳴笛出勤，都是守護生命的未知挑戰・手眼協調即刻出動！
         </p>
       </div>
 
       <!-- 救護情境宣告廣播卡 (Dispatch Lore Declaration) -->
-      <div class="my-3 text-left p-4 sm:p-5 bg-[#F4EFE6] rounded-2xl border-l-4 border-[#E07A5F] border-t border-r border-b border-[#D4C4A8]/60 shadow-inner">
-        <div class="flex items-center gap-2 font-black text-sm text-[#2D3748] mb-1.5">
+      <div class="my-3 text-left p-4 sm:p-5 bg-[#F6EFE2] rounded-2xl border-l-[6px] border-l-[#EB6A5B] border-2 border-[#463529] shadow-inner">
+        <div class="flex items-center gap-2 font-black text-sm text-[#463529] mb-1.5">
           <span>📻</span>
           <span>指揮中心情境宣告廣播：</span>
         </div>
-        <p class="text-xs sm:text-[13px] text-[#4A5568] leading-relaxed">
-          「各救護分隊請注意！城市各角落正發生未知急難——從 <strong class="text-[#C53030]">心肺驟停 OHCA</strong>、<strong class="text-[#C53030]">大動脈噴血創傷</strong>，到 <strong class="text-[#D69E2E]">低血糖昏迷</strong>、<strong class="text-[#319795]">高傳染性呼吸道疫病</strong>。
+        <p class="text-xs sm:text-[13px] text-[#5C4738] font-medium leading-relaxed">
+          「各救護分隊請注意！城市各角落正發生未知急難——從 <strong class="text-[#D85344]">心肺驟停 OHCA</strong>、<strong class="text-[#D85344]">大動脈噴血創傷</strong>，到 <strong class="text-[#D97706]">低血糖急症</strong>、<strong class="text-[#5F9E84]">高傳染性呼吸道疫病</strong>。
           <strong>每一趟救護出勤都有截然不同的隨機主訴與挑戰！</strong>
           請救護技術員在分秒必爭的黃金時間內，冷靜辨識傷病徵象，將正確的救護耗材放入急救包！」
         </p>
@@ -504,103 +519,103 @@
       <!-- 三大核心指引小卡 (3 Core Guides) -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 my-2 text-left">
         <!-- 卡 1: 隔空手勢 -->
-        <div class="p-3 bg-white/80 rounded-2xl border border-[#D4C4A8]/70 shadow-sm flex flex-col justify-between">
-          <div class="flex items-center gap-1.5 font-black text-xs text-[#2D3748] mb-1">
+        <div class="p-3 bg-[#FFFDF9] rounded-2xl border-2 border-[#463529] shadow-[0_3px_0_#D5C7B2] flex flex-col justify-between">
+          <div class="flex items-center gap-1.5 font-black text-xs text-[#463529] mb-1">
             <span class="text-base">🖐️</span>
             <span>隔空捏合抓取</span>
           </div>
-          <p class="text-[11px] text-[#718096] leading-snug">
+          <p class="text-[11px] text-[#5C4738] font-medium leading-snug">
             鏡頭前大拇指與食指「捏合」即可抓起桌面耗材，往上拖入急救包！（亦支援滑鼠拖曳）
           </p>
         </div>
 
         <!-- 卡 2: 單雙人同屏 -->
-        <div class="p-3 bg-white/80 rounded-2xl border border-[#D4C4A8]/70 shadow-sm flex flex-col justify-between">
-          <div class="flex items-center gap-1.5 font-black text-xs text-[#2D3748] mb-1">
+        <div class="p-3 bg-[#FFFDF9] rounded-2xl border-2 border-[#463529] shadow-[0_3px_0_#D5C7B2] flex flex-col justify-between">
+          <div class="flex items-center gap-1.5 font-black text-xs text-[#463529] mb-1">
             <span class="text-base">👥</span>
-            <span>單人 / 雙人同屏</span>
+            <span>左 1P / 右 2P 分區</span>
           </div>
-          <p class="text-[11px] text-[#718096] leading-snug">
-            支援單人自主訓練，或隨時切換雙人（P1 藍色 / P2 橘色）即時同屏協作或競速得分！
+          <p class="text-[11px] text-[#5C4738] font-medium leading-snug">
+            雙人模式下畫面左側固定為 <strong class="text-[#4F94C4]">1P 藍色</strong>、右側為 <strong class="text-[#EB6A5B]">2P 橘色</strong>，可協作或競速！
           </p>
         </div>
 
         <!-- 卡 3: 30秒計時與計分 -->
-        <div class="p-3 bg-white/80 rounded-2xl border border-[#D4C4A8]/70 shadow-sm flex flex-col justify-between">
-          <div class="flex items-center gap-1.5 font-black text-xs text-[#2D3748] mb-1">
+        <div class="p-3 bg-[#FFFDF9] rounded-2xl border-2 border-[#463529] shadow-[0_3px_0_#D5C7B2] flex flex-col justify-between">
+          <div class="flex items-center gap-1.5 font-black text-xs text-[#463529] mb-1">
             <span class="text-base">⏱️</span>
             <span>30秒＋20分獎勵</span>
           </div>
-          <p class="text-[11px] text-[#718096] leading-snug">
-            每回合 30 秒倒數，答對一項 +10 分；整套完整收齊再獲 <strong class="text-[#E07A5F]">+20 分</strong> 完備大獎！
+          <p class="text-[11px] text-[#5C4738] font-medium leading-snug">
+            每回合 30 秒倒數，答對即得分；整套完整收齊再獲 <strong class="text-[#EB6A5B]">+20 分</strong> 完備大獎！
           </p>
         </div>
       </div>
 
       <!-- 選擇遊玩模式 (Game Mode Selection: 1P 單人 / 2P 合作 / 2P 競速對決) -->
-      <div class="my-2 p-3.5 bg-white/90 rounded-2xl border border-[#D4C4A8] shadow-sm flex flex-col items-center gap-2">
-        <div class="flex items-center gap-2 text-xs font-bold text-[#2D3748]">
+      <div class="my-2 p-3.5 bg-[#F6EFE2] rounded-2xl border-2 border-[#463529] shadow-inner flex flex-col items-center gap-2">
+        <div class="flex items-center gap-2 text-xs font-black text-[#463529]">
           <span>🎮</span>
           <span>選擇遊戲模式：</span>
         </div>
         <div id="game-mode-selector" class="flex flex-wrap items-center justify-center gap-2">
-          <button data-mode="1p" class="mode-select-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-[#D4C4A8] bg-[#F4EFE6] text-[#5C4D3C] hover:bg-[#48BB78] hover:text-white transition-all shadow-sm cursor-pointer">
+          <button data-mode="1p" class="mode-select-btn px-3 py-1.5 rounded-xl text-xs font-black border-2 border-[#463529] bg-[#FFFDF9] text-[#463529] hover:bg-[#7CB69D] hover:text-white transition-all shadow-[0_2px_0_#463529] cursor-pointer">
             🧑 單人出勤 (1P)
           </button>
-          <button data-mode="coop" class="mode-select-btn px-3.5 py-1.5 rounded-xl text-xs font-bold border border-[#D4C4A8] bg-[#F4EFE6] text-[#5C4D3C] hover:bg-[#3182CE] hover:text-white transition-all shadow-sm cursor-pointer">
+          <button data-mode="coop" class="mode-select-btn px-3.5 py-1.5 rounded-xl text-xs font-black border-2 border-[#463529] bg-[#FFFDF9] text-[#463529] hover:bg-[#6BB2E2] hover:text-white transition-all shadow-[0_2px_0_#463529] cursor-pointer">
             👥 雙人同屏合作 (Co-op)
           </button>
-          <button data-mode="vs" class="mode-select-btn px-4 py-1.5 rounded-xl text-xs font-black border-2 border-white bg-[#E07A5F] text-white shadow-md transition-all scale-105 active-mode-btn cursor-pointer">
+          <button data-mode="vs" class="mode-select-btn px-4 py-1.5 rounded-xl text-xs font-black border-2 border-[#463529] bg-[#EB6A5B] text-white shadow-[0_3px_0_#463529] transition-all scale-105 active-mode-btn cursor-pointer">
             ⚔️ 雙人競速對決 (VS 左右視窗・搶先15分/次拿10分)
           </button>
         </div>
       </div>
 
       <!-- 選擇出勤競賽題數 (Match Length Selection) -->
-      <div class="my-2.5 p-3.5 bg-white/90 rounded-2xl border border-[#D4C4A8] shadow-sm flex flex-col items-center gap-2">
-        <div class="flex items-center gap-2 text-xs font-bold text-[#2D3748]">
+      <div class="my-2.5 p-3.5 bg-[#F6EFE2] rounded-2xl border-2 border-[#463529] shadow-inner flex flex-col items-center gap-2">
+        <div class="flex items-center gap-2 text-xs font-black text-[#463529]">
           <span>🎯</span>
           <span>選擇本場出勤題數（共 30 款隨機情境題庫）：</span>
         </div>
         <div id="round-count-selector" class="flex flex-wrap items-center justify-center gap-2">
-          <button data-rounds="3" class="round-select-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-[#D4C4A8] bg-[#F4EFE6] text-[#5C4D3C] hover:bg-[#E07A5F] hover:text-white transition-all shadow-sm">
+          <button data-rounds="3" class="round-select-btn px-3 py-1.5 rounded-xl text-xs font-black border-2 border-[#463529] bg-[#FFFDF9] text-[#463529] hover:bg-[#FDF0C9] transition-all shadow-[0_2px_0_#463529] cursor-pointer">
             ⚡ 3 題 (速戰)
           </button>
-          <button data-rounds="5" class="round-select-btn px-3.5 py-1.5 rounded-xl text-xs font-black border-2 border-white bg-[#E07A5F] text-white shadow-md transition-all scale-105 active-round-btn">
+          <button data-rounds="5" class="round-select-btn px-3.5 py-1.5 rounded-xl text-xs font-black border-2 border-[#463529] bg-[#EB6A5B] text-white shadow-[0_3px_0_#463529] transition-all scale-105 active-round-btn cursor-pointer">
             🎯 5 題 (標準)
           </button>
-          <button data-rounds="10" class="round-select-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-[#D4C4A8] bg-[#F4EFE6] text-[#5C4D3C] hover:bg-[#E07A5F] hover:text-white transition-all shadow-sm">
+          <button data-rounds="10" class="round-select-btn px-3 py-1.5 rounded-xl text-xs font-black border-2 border-[#463529] bg-[#FFFDF9] text-[#463529] hover:bg-[#FDF0C9] transition-all shadow-[0_2px_0_#463529] cursor-pointer">
             🔥 10 題 (爭奪MVP)
           </button>
-          <button data-rounds="15" class="round-select-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-[#D4C4A8] bg-[#F4EFE6] text-[#5C4D3C] hover:bg-[#E07A5F] hover:text-white transition-all shadow-sm">
+          <button data-rounds="15" class="round-select-btn px-3 py-1.5 rounded-xl text-xs font-black border-2 border-[#463529] bg-[#FFFDF9] text-[#463529] hover:bg-[#FDF0C9] transition-all shadow-[0_2px_0_#463529] cursor-pointer">
             🏆 15 題 (菁英賽)
           </button>
-          <button data-rounds="30" class="round-select-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-[#D4C4A8] bg-[#F4EFE6] text-[#5C4D3C] hover:bg-[#E07A5F] hover:text-white transition-all shadow-sm">
+          <button data-rounds="30" class="round-select-btn px-3 py-1.5 rounded-xl text-xs font-black border-2 border-[#463529] bg-[#FFFDF9] text-[#463529] hover:bg-[#FDF0C9] transition-all shadow-[0_2px_0_#463529] cursor-pointer">
             🌟 30 題 (大滿貫)
           </button>
         </div>
       </div>
 
-      <!-- 中央 START 按鍵 (Prominent START Button in the Center) -->
+      <!-- 中央 START 按鍵 -->
       <div class="my-3 sm:my-4 flex flex-col items-center justify-center">
         <button 
           id="btn-start-game" 
-          class="relative w-full sm:w-auto px-12 py-4 bg-gradient-to-r from-[#E07A5F] via-[#E28743] to-[#D97706] hover:from-[#D46B50] hover:to-[#B45309] text-white font-black text-xl sm:text-2xl rounded-2xl sm:rounded-3xl shadow-[0_12px_28px_rgba(224,122,95,0.45)] hover:shadow-[0_16px_36px_rgba(224,122,95,0.6)] border-2 border-white/80 transform hover:-translate-y-1 active:translate-y-0.5 active:scale-95 transition-all flex items-center justify-center gap-3.5 group cursor-pointer"
+          class="relative w-full sm:w-auto px-12 py-4 bg-[#EB6A5B] hover:bg-[#D85344] text-white font-black text-xl sm:text-2xl rounded-2xl sm:rounded-3xl border-[3px] border-[#463529] shadow-[0_6px_0_#463529] hover:-translate-y-0.5 active:translate-y-1 active:shadow-[0_2px_0_#463529] transition-all flex items-center justify-center gap-3.5 group cursor-pointer"
         >
           <span class="text-2xl sm:text-3xl animate-bounce">🚑</span>
           <span class="tracking-wide">START 立即出勤</span>
           <span class="text-lg sm:text-xl transform group-hover:translate-x-2 transition-transform">➔</span>
         </button>
-        <span class="text-[11px] text-[#8C7A65] mt-2 font-semibold flex items-center gap-1">
+        <span class="text-[11px] text-[#7A6352] mt-2.5 font-bold flex items-center gap-1">
           <span>🎵</span>
           <span>點擊開始後將自動啟動輕快挑戰背景音樂（預設常開，右上角可隨時開關）</span>
         </span>
       </div>
 
       <!-- 底部額外說明與圖鑑按鈕 -->
-      <div class="pt-2 border-t border-[#D4C4A8]/50 flex flex-wrap items-center justify-between text-[11px] text-[#718096]">
-        <span>收錄 30 種隨機出勤情境 ✕ 43 款日式手繪救護耗材</span>
-        <button id="btn-intro-encyclopedia" class="underline hover:text-[#E07A5F] font-bold">
+      <div class="pt-2 border-t-2 border-[#E5D9C5] flex flex-wrap items-center justify-between text-[11px] font-bold text-[#7A6352]">
+        <span>收錄 30 種隨機出勤情境 ✕ 43 款手繪救護耗材</span>
+        <button id="btn-intro-encyclopedia" class="underline hover:text-[#EB6A5B] font-black cursor-pointer">
           先行查閱 43 款器材圖鑑 📖
         </button>
       </div>
@@ -608,12 +623,12 @@
   </div>
 
   <!-- ================= 7. 最終總結算頒獎盛典：冠軍頒獎典禮 (Championship Podium Modal) ================= -->
-  <div id="podium-modal" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-2xl hidden opacity-0 transition-opacity duration-500 font-sans">
-    <div class="relative w-full max-w-xl bg-gradient-to-b from-[#FAF8F5] via-[#FFFDF9] to-[#F4EFE6] border-2 border-[#CBB08C] rounded-[2.5rem] shadow-[0_25px_60px_rgba(0,0,0,0.6)] p-6 sm:p-8 text-center flex flex-col items-center overflow-hidden">
+  <div id="podium-modal" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[#2D221B]/75 backdrop-blur-2xl hidden opacity-0 transition-opacity duration-500 font-sans">
+    <div class="relative w-full max-w-xl bg-[#FFFDF9] border-[3px] border-[#463529] rounded-[2.5rem] shadow-[0_10px_0_#463529,0_25px_60px_rgba(0,0,0,0.5)] p-6 sm:p-8 text-center flex flex-col items-center overflow-hidden">
       
       <!-- 頂部冠軍皇冠 & 獎盃動畫 -->
       <div class="relative mb-2">
-        <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-tr from-amber-400 via-yellow-300 to-amber-200 border-4 border-white shadow-xl flex items-center justify-center text-4xl sm:text-5xl mx-auto animate-bounce">
+        <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-[#F6C46A] border-[3px] border-[#463529] shadow-[0_4px_0_#463529] flex items-center justify-center text-4xl sm:text-5xl mx-auto animate-bounce">
           🏆
         </div>
         <div class="absolute -top-3 left-1/2 -translate-x-1/2 text-2xl animate-pulse">
@@ -622,35 +637,35 @@
       </div>
 
       <!-- 榮譽標題 -->
-      <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-500/20 text-[#B45309] text-xs font-black tracking-widest border border-amber-400/40 mb-2">
+      <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#FDF0C9] text-[#463529] text-xs font-black tracking-widest border-2 border-[#463529] shadow-[0_2px_0_#463529] mb-2">
         <span>🎖️</span>
         <span>救災救護出勤・大會結算頒獎典禮</span>
       </div>
 
-      <h2 id="podium-title" class="text-2xl sm:text-3xl font-black text-[#2D3748] tracking-tight">
-        恭喜 P1 救護員榮獲冠軍 MVP！
+      <h2 id="podium-title" class="text-2xl sm:text-3xl font-black text-[#463529] tracking-tight">
+        恭喜 1P 救護員榮獲冠軍 MVP！
       </h2>
-      <p id="podium-subtitle" class="text-xs sm:text-sm text-[#718096] mt-1 font-medium">
+      <p id="podium-subtitle" class="text-xs sm:text-sm text-[#7A6352] mt-1 font-bold">
         完成所有救護任務，分秒必爭守護市民生命安全！
       </p>
 
       <!-- 頒獎台 (Podium Stand) - 支援雙人冠亞軍高低台與單人榮譽榜 -->
-      <div id="podium-stage" class="w-full my-5 p-4 bg-white/80 rounded-3xl border border-[#D4C4A8]/60 shadow-inner flex items-end justify-center gap-3">
+      <div id="podium-stage" class="w-full my-5 p-4 bg-[#F6EFE2] rounded-3xl border-2 border-[#463529] shadow-inner flex items-end justify-center gap-3">
         <!-- 動態注入冠亞軍頒獎台 -->
       </div>
 
       <!-- 本場數據總覽 -->
-      <div id="podium-stats" class="w-full grid grid-cols-3 gap-2 p-3 bg-[#FAF5EE] rounded-2xl border border-[#D4C4A8]/60 text-center mb-5 text-xs">
+      <div id="podium-stats" class="w-full grid grid-cols-3 gap-2 p-3 bg-[#F6EFE2] rounded-2xl border-2 border-[#463529] text-center mb-5 text-xs">
         <!-- 動態注入局數、耗材收齊數、總分 -->
       </div>
 
       <!-- 操作按鈕 -->
       <div class="flex flex-col sm:flex-row items-center gap-3 w-full">
-        <button id="podium-restart-btn" class="flex-1 w-full py-3.5 bg-gradient-to-r from-[#E07A5F] to-[#D97706] hover:from-[#D46B50] hover:to-[#B45309] text-white font-black rounded-2xl border-2 border-white/80 shadow-lg active:scale-95 transition-all text-sm tracking-wide flex items-center justify-center gap-2 cursor-pointer">
+        <button id="podium-restart-btn" class="flex-1 w-full py-3.5 bg-[#EB6A5B] hover:bg-[#D85344] text-white font-black rounded-2xl border-2 border-[#463529] shadow-[0_4px_0_#463529] active:translate-y-0.5 active:shadow-[0_2px_0_#463529] transition-all text-sm tracking-wide flex items-center justify-center gap-2 cursor-pointer">
           <span>🔄</span>
           <span>再次出勤挑戰（全新隨機題目）</span>
         </button>
-        <button id="podium-encyclopedia-btn" class="w-full sm:w-auto px-5 py-3.5 bg-white hover:bg-stone-100 text-[#4A5568] font-bold rounded-2xl border border-[#383531]/30 shadow-sm transition-all text-xs cursor-pointer">
+        <button id="podium-encyclopedia-btn" class="w-full sm:w-auto px-5 py-3.5 bg-[#FFFDF9] hover:bg-[#FDF0C9] text-[#463529] font-black rounded-2xl border-2 border-[#463529] shadow-[0_3px_0_#463529] transition-all text-xs cursor-pointer">
           📖 查看43款耗材圖鑑
         </button>
       </div>
@@ -658,41 +673,41 @@
   </div>
 
   <!-- ================= 8. 遊戲暫停與繼續彈窗 (Pause & Resume Modal) ================= -->
-  <div id="pause-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xl hidden opacity-0 transition-opacity duration-300 font-sans">
-    <div class="relative w-full max-w-lg bg-[#FAF8F5] border-2 border-[#CBB08C] rounded-[2.25rem] shadow-[0_25px_60px_rgba(0,0,0,0.6)] p-6 sm:p-8 text-center flex flex-col items-center">
+  <div id="pause-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#2D221B]/70 backdrop-blur-xl hidden opacity-0 transition-opacity duration-300 font-sans">
+    <div class="relative w-full max-w-lg bg-[#FFFDF9] border-[3px] border-[#463529] rounded-[2.25rem] shadow-[0_10px_0_#463529,0_25px_60px_rgba(0,0,0,0.5)] p-6 sm:p-8 text-center flex flex-col items-center">
       
       <!-- 頂部暫停圖標 -->
-      <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-amber-500/20 border-2 border-amber-500 text-amber-600 flex items-center justify-center text-3xl sm:text-4xl shadow-inner mb-3 animate-pulse">
+      <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#F6C46A] border-[3px] border-[#463529] text-[#463529] flex items-center justify-center text-3xl sm:text-4xl shadow-[0_4px_0_#463529] mb-3 animate-pulse">
         ⏸️
       </div>
 
-      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-black tracking-widest border border-amber-300 mb-2">
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FDF0C9] text-[#463529] text-xs font-black tracking-widest border-2 border-[#463529] shadow-[0_2px_0_#463529] mb-2">
         <span>⏱️</span>
         <span>出勤時間已凍結</span>
       </div>
 
-      <h2 class="text-2xl sm:text-3xl font-black text-[#2D3748] tracking-tight">
+      <h2 class="text-2xl sm:text-3xl font-black text-[#463529] tracking-tight">
         救護任務已暫停
       </h2>
-      <p id="pause-modal-subtitle" class="text-xs sm:text-sm text-[#718096] mt-1 font-medium">
+      <p id="pause-modal-subtitle" class="text-xs sm:text-sm text-[#7A6352] mt-1 font-bold">
         目前為第 1 趟出勤・倒數時間尚餘 30 秒
       </p>
 
       <!-- 當前題目精簡預覽卡 -->
-      <div class="w-full my-4 p-3.5 bg-[#F4EFE6] rounded-2xl border border-[#D4C4A8]/60 text-left">
-        <div class="flex items-center justify-between text-xs font-bold text-[#718096] mb-1">
+      <div class="w-full my-4 p-3.5 bg-[#F6EFE2] rounded-2xl border-2 border-[#463529] shadow-inner text-left">
+        <div class="flex items-center justify-between text-xs font-black text-[#7A6352] mb-1">
           <span class="flex items-center gap-1">
             <span>🚑</span>
             <span id="pause-current-scenario-cat">心血管急症</span>
           </span>
-          <span id="pause-current-time-badge" class="px-2 py-0.5 rounded-full bg-amber-500 text-white font-black text-[11px]">
+          <span id="pause-current-time-badge" class="px-2 py-0.5 rounded-full bg-[#F6C46A] text-[#463529] border border-[#463529] font-black text-[11px]">
             剩餘 30 秒
           </span>
         </div>
-        <div id="pause-current-scenario-title" class="text-base sm:text-lg font-black text-[#2D3748]">
+        <div id="pause-current-scenario-title" class="text-base sm:text-lg font-black text-[#463529]">
           急性胸痛疑似心肌梗塞 (STEMI)
         </div>
-        <div id="pause-current-scenario-patient" class="text-xs text-[#8C7A65] font-semibold mt-0.5">
+        <div id="pause-current-scenario-patient" class="text-xs text-[#D85344] font-bold mt-0.5">
           58歲男性・胸骨後劇痛冒冷汗
         </div>
       </div>
@@ -700,20 +715,20 @@
       <!-- 中央顯眼「繼續出勤」按鈕 -->
       <button 
         id="btn-modal-resume" 
-        class="w-full py-4 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-500 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-lg sm:text-xl rounded-2xl border-2 border-white/80 shadow-lg hover:shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2.5 cursor-pointer group mb-3"
+        class="w-full py-4 bg-[#7CB69D] hover:bg-[#5F9E84] text-white font-black text-lg sm:text-xl rounded-2xl border-2 border-[#463529] shadow-[0_5px_0_#463529] active:translate-y-0.5 active:shadow-[0_2px_0_#463529] transition-all flex items-center justify-center gap-2.5 cursor-pointer group mb-3"
       >
         <span class="text-2xl animate-bounce">▶️</span>
         <span class="tracking-wide">繼續出勤任務</span>
-        <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-white/20 text-white hidden sm:inline">Space / P</span>
+        <span class="text-xs font-black px-2 py-0.5 rounded-full bg-white/25 text-white hidden sm:inline">Space / P</span>
       </button>
 
       <!-- 次要操作按鈕組 -->
       <div class="grid grid-cols-2 gap-2.5 w-full text-xs">
-        <button id="btn-pause-restart-round" class="py-2.5 px-3 bg-white hover:bg-stone-100 text-[#4A5568] font-bold rounded-xl border border-[#383531]/30 shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+        <button id="btn-pause-restart-round" class="py-2.5 px-3 bg-[#FFFDF9] hover:bg-[#FDF0C9] text-[#463529] font-black rounded-xl border-2 border-[#463529] shadow-[0_3px_0_#463529] transition-all flex items-center justify-center gap-1.5 cursor-pointer">
           <span>🔄</span>
           <span>重啟本題出勤</span>
         </button>
-        <button id="btn-pause-open-encyclopedia" class="py-2.5 px-3 bg-white hover:bg-stone-100 text-[#4A5568] font-bold rounded-xl border border-[#383531]/30 shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+        <button id="btn-pause-open-encyclopedia" class="py-2.5 px-3 bg-[#FFFDF9] hover:bg-[#FDF0C9] text-[#463529] font-black rounded-xl border-2 border-[#463529] shadow-[0_3px_0_#463529] transition-all flex items-center justify-center gap-1.5 cursor-pointer">
           <span>📖</span>
           <span>查閱器材圖鑑</span>
         </button>

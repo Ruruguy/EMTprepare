@@ -30,8 +30,9 @@ export class ParticleSystem {
   }
 
   public burst(x: number, y: number, isSuccess: boolean = true, count: number = 24) {
-    const successColors = ['#F6E05E', '#68D391', '#4299E1', '#FC8181', '#FAF089', '#FAF7F2'];
-    const errorColors = ['#E53E3E', '#CBD5E0', '#718096', '#4A5568'];
+    // いらすとや柔和粉彩繪本色系
+    const successColors = ['#F6C46A', '#7CB69D', '#6BB2E2', '#EB6A5B', '#F8AD9D', '#FFFDF9'];
+    const errorColors = ['#EB6A5B', '#D5C7B2', '#7A6352', '#F6EFE2'];
     const colors = isSuccess ? successColors : errorColors;
 
     for (let i = 0; i < count; i++) {
@@ -79,17 +80,22 @@ export class ParticleSystem {
       this.ctx.rotate(p.rotation);
       this.ctx.globalAlpha = p.alpha;
       this.ctx.fillStyle = p.color;
+      this.ctx.strokeStyle = '#463529';
+      this.ctx.lineWidth = 1.4;
 
       if (p.shape === 'star') {
         this.drawStar(this.ctx, 0, 0, 4, p.size, p.size / 2);
+        this.ctx.stroke();
       } else if (p.shape === 'cross') {
         this.drawCross(this.ctx, 0, 0, p.size);
       } else if (p.shape === 'confetti') {
         this.ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size / 1.5);
+        this.ctx.strokeRect(-p.size / 2, -p.size / 3, p.size, p.size / 1.5);
       } else {
         this.ctx.beginPath();
         this.ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
         this.ctx.fill();
+        this.ctx.stroke();
       }
       this.ctx.restore();
     }
