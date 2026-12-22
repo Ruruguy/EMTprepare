@@ -22,7 +22,7 @@ export const SCENARIOS: Scenario[] = [
     requiredItemIds: ['aed', 'bvm', 'opa'],
     rationale: 'OHCA 應立即啟動高品質 CPR，儘速使用 AED 分析心律去顫，量測長度置入口咽管 OPA 維持呼吸道暢通防舌根下墜，並以甦醒球 BVM 正壓給氧通氣！',
     tip: '💡 口咽管長度測量：門牙至下顎角（或嘴角至耳垂），置入時先凸面向天花板再旋轉180度！',
-    timeLimitSec: 30
+    timeLimitSec: 35
   },
   {
     id: 'sc-arterial-bleed',
@@ -34,7 +34,7 @@ export const SCENARIOS: Scenario[] = [
     requiredItemIds: ['tourniquet', 'gauze', 'gloves'],
     rationale: '四肢動脈大出血應先穿戴手套落實自身防護（BSI），立刻在傷口近心端 5~7 公分施打戰術止血帶並旋緊，搭配紗布覆蓋加壓並記錄施打時間！',
     tip: '💡 止血帶是四肢噴血的救命關鍵，務必寫上施打時間；大量噴血現場更不可忘記穿戴手套防護！',
-    timeLimitSec: 30
+    timeLimitSec: 35
   },
   {
     id: 'sc-spinal-trauma',
@@ -46,7 +46,7 @@ export const SCENARIOS: Scenario[] = [
     requiredItemIds: ['c_collar', 'spine_board', 'blanket'],
     rationale: '高能量撞擊合併神經學症狀，必須立即徒手固定頭頸並上頸圈，以長背板軸線翻身固定，蓋棉被防失溫！',
     tip: '💡 創傷低體溫會破壞凝血功能，長背板固定後務必注意保暖！',
-    timeLimitSec: 30
+    timeLimitSec: 35
   },
   {
     id: 'sc-asthma-attack',
@@ -58,7 +58,7 @@ export const SCENARIOS: Scenario[] = [
     requiredItemIds: ['nrm_mask', 'pulse_oximeter', 'stethoscope'],
     rationale: '重度缺氧應立即給予非再吸入型氧氣面罩（NRM 15L/min），夾血氧機連續監測，以聽診器評估哮鳴音！',
     tip: '💡 NRM面罩使用前，須先用手指堵住出氣孔將蓄氣袋充飽氧氣！',
-    timeLimitSec: 30
+    timeLimitSec: 35
   },
   {
     id: 'sc-hypoglycemia',
@@ -70,7 +70,7 @@ export const SCENARIOS: Scenario[] = [
     requiredItemIds: ['glucometer', 'glucose_powder', 'bp_monitor'],
     rationale: '患者意識清醒且吞嚥反射完整，確認血糖過低（< 60 mg/dL）後可安全給予口服糖粉快速升糖，同時以血壓機量測血壓、監測生命徵象排除其他休克或腦中風徵象！',
     tip: '💡 重要觀念：只有「意識清楚且能自主吞嚥」才可給予口服糖粉！若已昏睡或昏迷，嚴禁口服以免嗆咳窒息，應改由靜脈點滴途徑給糖！',
-    timeLimitSec: 30
+    timeLimitSec: 35
   },
   {
     id: 'sc-burn-scalding',
@@ -82,7 +82,7 @@ export const SCENARIOS: Scenario[] = [
     requiredItemIds: ['saline_bottle', 'burn_kit', 'space_blanket'],
     rationale: '大面積燙傷應先以無菌生理食鹽水適度沖洗降溫（避免過久冷水導致失溫），以燒傷包無菌不沾黏敷料保護創面，並立即以保暖鋁箔包裹防止幼童低體溫！',
     tip: '💡 切勿刺破水泡或直接冰敷！大面積燒燙傷皮膚屏障受損極易失溫，覆蓋後務必注意保暖！',
-    timeLimitSec: 30
+    timeLimitSec: 35
   },
   {
     id: 'sc-field-delivery',
@@ -94,7 +94,7 @@ export const SCENARIOS: Scenario[] = [
     requiredItemIds: ['ob_kit', 'space_blanket', 'sterile_gloves'],
     rationale: '急產接生應穿戴無菌手套避免母體與新生兒感染，迅速備妥生產包迎接胎頭娩出，胎兒擦乾後立即使用保暖鋁箔包裹防失溫！',
     tip: '💡 接生現場須全程維持無菌原則！穿戴無菌手套並以無菌鋪單迎接胎兒，迅速保暖防範新生兒低體溫！',
-    timeLimitSec: 30
+    timeLimitSec: 35
   },
   {
     id: 'sc-forearm-fracture',
@@ -106,7 +106,7 @@ export const SCENARIOS: Scenario[] = [
     requiredItemIds: ['sam_splint', 'splint_roll', 'triangular_bandage'],
     rationale: '四肢骨折固定應跨越上下兩關節，現場未攜帶彈性繃帶時，可使用骨折固定夾板（SAM Splint）與捲筒式護木塑型保護患肢，再以三角巾包覆並懸臂托吊固定！',
     tip: '💡 固定前後都必須評估末梢循環、感覺與運動功能（CSM/PMS）！',
-    timeLimitSec: 30
+    timeLimitSec: 35
   },
   {
     id: 'sc-vomit-airway-obstruction',
@@ -118,7 +118,7 @@ export const SCENARIOS: Scenario[] = [
     requiredItemIds: ['suction_catheter', 'opa', 'glucometer'],
     rationale: '呼吸道異物嘔吐物應立即以硬式抽吸管深入抽吸乾淨；病患深度昏迷對痛無反應且無嘔吐反射，應置入口咽管 OPA 防止舌根後墜，並立即以血糖機檢測排除低血糖昏迷！',
     tip: '💡 意識不清對痛沒反應之昏睡病患，務必量血糖排除低血糖；每次抽吸時間嚴禁超過 10~15 秒！',
-    timeLimitSec: 30
+    timeLimitSec: 35
   },
   {
     id: 'sc-violent-psychiatric',
@@ -130,7 +130,7 @@ export const SCENARIOS: Scenario[] = [
     requiredItemIds: ['stab_vest', 'helmet', 'restraints'],
     rationale: '現場安全第一！未著防刺背心與救護安全頭盔前切勿貿然進入，待警力控制後以約束帶保護性約束運送！',
     tip: '💡 救護鐵則：救人之前，必須先保證救護人員自身的絕對安全！',
-    timeLimitSec: 30
+    timeLimitSec: 35
   },
   {
     id: 'sc-coronary-chest-pain',
@@ -142,7 +142,7 @@ export const SCENARIOS: Scenario[] = [
     requiredItemIds: ['ekg', 'bp_monitor', 'pulse_oximeter'],
     rationale: '胸痛急症應立即施做 12 導程心電圖機 (EKG) 判讀有無 ST 段上升 (STEMI) 並提早傳輸醫院通報導管室，同時監測血壓與血氧！',
     tip: '💡 早期 12 導程 EKG 傳輸能大幅縮短心導管打通血管時間 (D2B 時間 < 90分鐘)！',
-    timeLimitSec: 30
+    timeLimitSec: 35
   },
   {
     id: 'sc-dyspnea-mouth-breathing',
@@ -154,7 +154,7 @@ export const SCENARIOS: Scenario[] = [
     requiredItemIds: ['pulse_oximeter', 'simple_mask', 'stethoscope'],
     rationale: '患者呼吸喘且張口呼吸時，應立即以血氧機監測周邊動脈血氧飽和度 (SpO2)，使用簡單型氧氣面罩提供穩定氧療，並以聽診器評估雙側肺部呼吸音！',
     tip: '💡 張口呼吸患者若使用鼻導管吸入氧濃度不穩定，首選簡單型氧氣面罩覆蓋口鼻提供 6~10 L/min 氧氣！',
-    timeLimitSec: 30
+    timeLimitSec: 35
   },
   {
     id: 'sc-unconscious-trauma',
@@ -166,7 +166,7 @@ export const SCENARIOS: Scenario[] = [
     requiredItemIds: ['penlight', 'c_collar', 'spine_board'],
     rationale: '外傷昏迷患者必須立即以瞳孔筆檢查雙側瞳孔大小及對光反射（評估顱內壓升高與腦疝危象），並迅速配戴頸圈及上長背板固定，防止二次脊髓神經損害！',
     tip: '💡 創傷昏迷患者一律視同脊椎損傷！雙側瞳孔大小不對稱（Anisocoria）常提示嚴重的顱內出血或腦水腫！',
-    timeLimitSec: 30
+    timeLimitSec: 35
   },
   {
     id: 'sc-mild-hypoxia-fever',
@@ -178,7 +178,7 @@ export const SCENARIOS: Scenario[] = [
     requiredItemIds: ['nasal_cannula', 'oxygen_tank', 'mask'],
     rationale: '輕度缺氧且無張口呼吸、無法耐受面罩之穩定輕症患者，給予氧氣鼻導管最為合適；搭配三合一攜帶氧氣供氧，並請病患配戴口罩防範呼吸道飛沫傳播！',
     tip: '💡 氧氣鼻導管提供 1~6 L/min 氧氣（濃度約 24~44%）；發燒咳嗽者外層覆蓋外科口罩，兼顧氧療與感控防護！',
-    timeLimitSec: 30
+    timeLimitSec: 35
   },
   {
     id: 'sc-infectious-disease',
@@ -190,7 +190,7 @@ export const SCENARIOS: Scenario[] = [
     requiredItemIds: ['gown', 'alcohol_spray', 'n95_mask'],
     rationale: '面對法定飛沫與空氣高傳染性疾病，出勤人員接觸前必須穿著長袖防水防護衣保護身體，佩戴密合之 N95 口罩阻絕微細氣膠與飛沫核，並備妥 75% 酒精噴霧於接觸前後即時消毒手部與裝備，落實最高感控防護！',
     tip: '💡 面對法定飛沫/空氣傳播急症：穿著防護衣、佩戴 N95 口罩是阻絕感染的第一道防線；救護全程與脫除裝備時務必以酒精噴霧徹底消毒手部！',
-    timeLimitSec: 30
+    timeLimitSec: 35
   },
   {
     id: 'sc-minor-abrasion-dirty',
@@ -202,7 +202,7 @@ export const SCENARIOS: Scenario[] = [
     requiredItemIds: ['saline_bottle', 'cotton_swabs', 'gauze'],
     rationale: '淺層擦傷夾雜髒污泥沙時，應先以沖洗用生理食鹽水大量沖洗除去粗大污物，再以無菌棉枝由傷口內側向外側輕柔清潔滾動帶走附著砂石，最後覆蓋無菌紗布保護創面防止外界污染感染！',
     tip: '💡 傷口清創換藥原則：由內往外環狀消毒清潔，切勿來回塗抹避免將外圍細菌帶回傷口中心；以棉枝清潔細部砂石後，再以無菌紗布覆蓋包紮！',
-    timeLimitSec: 30
+    timeLimitSec: 35
   },
   {
     id: 'sc-dressing-fixation',
@@ -214,7 +214,7 @@ export const SCENARIOS: Scenario[] = [
     requiredItemIds: ['micropore_tape', 'elastic_bandage', 'triangular_bandage'],
     rationale: '無菌敷料覆蓋傷口後，需依解剖部位與受力狀況選擇合適器材確實固定：紙膠帶可貼合邊緣防止翹起，彈性繃帶可環形或8字包紮加壓固定，三角巾則可大面積包覆或懸吊托吊患肢！',
     tip: '💡 敷料固定三大耗材：紙膠帶（貼合邊緣固定）、彈性繃帶（四肢環狀加壓包紮）、三角巾（大範圍包覆懸吊固定），三者皆為救護敷料固定關鍵器材！',
-    timeLimitSec: 30
+    timeLimitSec: 35
   },
   {
     id: 'sc-npa-ankle-splint',
@@ -226,7 +226,7 @@ export const SCENARIOS: Scenario[] = [
     requiredItemIds: ['npa', 'splint_roll', 'sam_splint'],
     rationale: '患者呼吸道有異音但咽喉嘔吐反射存在時，禁用口咽管（OPA）避免誘發嘔吐，應選用軟質鼻咽管（NPA）維持呼吸道暢通；腳跟（跟骨）外傷變形則可選用捲筒式護木與骨折固定夾板（SAM Splint）塑型固定！',
     tip: '💡 臨床關鍵：咽喉反射尚存者首選鼻咽管 NPA（潤滑後斜面朝鼻中膈置入）；足踝與腳跟外傷以捲筒式護木與骨折固定夾板塑型保護，固定前後切記評估末梢脈搏與感覺（CSM）！',
-    timeLimitSec: 30
+    timeLimitSec: 35
   },
   {
     id: 'sc-abdominal-bleed-exposure',
@@ -238,7 +238,7 @@ export const SCENARIOS: Scenario[] = [
     requiredItemIds: ['trauma_shears', 'gauze', 'triangular_bandage'],
     rationale: '軀幹嚴重外傷出血應秉持「暴露（Exposure）」原則，先以救護剪刀迅速剪開厚重浸血衣物確認傷口位置與型態；隨即使用無菌紗布覆蓋傷口加壓止血，最後以三角巾完成腹部全範圍包紮固定！',
     tip: '💡 腹部創傷鐵則：嚴禁隔著衣物盲目止血！務必使用鈍頭剪刀剪除衣物看清傷口，以紗布加壓止血後，以三角巾大面積包紮固定！',
-    timeLimitSec: 30
+    timeLimitSec: 35
   },
   {
     id: 'sc-opioid-overdose',
@@ -250,7 +250,7 @@ export const SCENARIOS: Scenario[] = [
     requiredItemIds: ['penlight', 'bvm', 'pulse_oximeter'],
     rationale: '鴉片類藥物中毒之經典三聯徵為昏迷、呼吸抑制與針尖樣瞳孔（Pinpoint pupils），血糖已排除低血糖因素。救護員必須以瞳孔筆檢查雙側瞳孔大小；因嚴重低換氣危及生命，需立即以甦醒球（BVM）輔助正壓給氧通氣，並夾上血氧機連續監測！',
     tip: '💡 臨床關鍵：雙側對稱如針尖般縮小（< 2mm）是鴉片類中毒強烈指標！第一要務是維持呼吸道並以 BVM 輔助通氣防缺氧腦病變！',
-    timeLimitSec: 30
+    timeLimitSec: 35
   },
   {
     id: 'sc-brainstem-stroke',
@@ -262,7 +262,7 @@ export const SCENARIOS: Scenario[] = [
     requiredItemIds: ['penlight', 'bp_monitor', 'bvm'],
     rationale: '腦幹出血常急驟陷入深昏迷，必須以瞳孔筆檢查雙側瞳孔光反射與有無瞳孔不等大或針尖樣瞳孔（腦幹受壓迫）；以血壓機密集監測有無庫欣氏反應（血壓飆高、脈搏緩慢），並以甦醒球（BVM）維持呼吸與氧合！',
     tip: '💡 神經急症鐵則：瞳孔筆能快速鑑別大腦半球或腦幹病變；收縮壓飆高合併脈壓寬常為顱內壓極度升高徵兆！',
-    timeLimitSec: 30
+    timeLimitSec: 35
   },
   {
     id: 'sc-severe-hypothermia',
@@ -274,7 +274,7 @@ export const SCENARIOS: Scenario[] = [
     requiredItemIds: ['space_blanket', 'blanket', 'pulse_oximeter'],
     rationale: '重度失溫核心體溫持續下降易引發致命心律不整。應移除濕衣後，立即先裹上具高反射率的保暖用鋁箔鎖住人體輻射熱，外層覆蓋厚棉被阻絕冷空氣傳導，並配合家屬需求以血氧機監測周邊脈搏與 SpO2！',
     tip: '💡 低體溫救護原則：內層鋁箔反射熱輻射＋外層棉被阻絕傳導對流；搬運時動作務必輕柔，防止誘發心室顫動（VF）！',
-    timeLimitSec: 30
+    timeLimitSec: 35
   },
   {
     id: 'sc-high-fall-trauma',
@@ -286,7 +286,7 @@ export const SCENARIOS: Scenario[] = [
     requiredItemIds: ['c_collar', 'spine_board', 'tourniquet'],
     rationale: '高能量垂直墜落（超過 6 米或 2 層樓以上）屬於最高等級重大創傷機制！救護員必須立即限制頭頸活動施打頸圈、使用長背板進行全身脊椎固定，並針對右小腿大出血立即施打止血帶止血！',
     tip: '💡 創傷救命守則：高處墜落一律視同頸椎與脊髓損傷，須上頸圈並使用長背板固定；四肢大出血務必第一時間上止血帶阻斷噴血並記錄時間！',
-    timeLimitSec: 30
+    timeLimitSec: 35
   },
   {
     id: 'sc-drowning-ohca',
@@ -298,7 +298,7 @@ export const SCENARIOS: Scenario[] = [
     requiredItemIds: ['suction_catheter', 'bvm', 'aed'],
     rationale: '溺水心跳停止之核心病理為嚴重低血氧！應立即以抽吸管迅速抽吸口鼻泡沫、液體與嘔吐物，以甦醒球（BVM）給予正壓人工呼吸，並擦乾胸部水份後貼上 AED 電極貼片分析心律！',
     tip: '💡 溺水 OHCA 關鍵：正壓人工呼吸（BVM）極為重要；貼上 AED 貼片前務必先將胸部擦乾，避免水流干擾電擊安全！',
-    timeLimitSec: 30
+    timeLimitSec: 35
   },
   {
     id: 'sc-septic-shock-dyspnea',
@@ -310,7 +310,7 @@ export const SCENARIOS: Scenario[] = [
     requiredItemIds: ['iv_bag', 'nrm_mask', 'bp_monitor'],
     rationale: '重症休克合併低血壓與組織缺氧時，應立即建立點滴（IV）輸液管路大量灌注晶體溶液提升灌流壓，給予非再吸入型氧氣面罩（NRM 15L/min）提供高濃度氧療，並以血壓機每 3~5 分鐘重複量測評估輸液療效！',
     tip: '💡 休克處置三部曲：NRM 高濃度氧氣改善缺氧、點滴輸液搶救有效循環血容量、血壓機密切追蹤平均動脈壓（MAP）！',
-    timeLimitSec: 30
+    timeLimitSec: 35
   },
   {
     id: 'sc-fire-smoke-inhalation',
@@ -322,7 +322,7 @@ export const SCENARIOS: Scenario[] = [
     requiredItemIds: ['nrm_mask', 'oxygen_tank', 'pulse_oximeter'],
     rationale: '火災濃煙吸入具有一氧化碳中毒與吸入性呼吸道熱化學灼傷之雙重風險。應立即使用三合一攜帶氧氣連接非再吸入型氧氣面罩（NRM），以 15 L/min 最大流量提供高濃度純氧加速一氧化碳排除，並以血氧機監測心率與末梢狀況！',
     tip: '💡 火場嗆傷關鍵：吸入濃煙者一律給予 100% 氧氣（NRM 15L/min）！注意：一氧化碳中毒時傳統血氧機數值可能偏高，仍須堅持高濃度給氧！',
-    timeLimitSec: 30
+    timeLimitSec: 35
   },
   {
     id: 'sc-post-seizure-trismus',
@@ -334,7 +334,7 @@ export const SCENARIOS: Scenario[] = [
     requiredItemIds: ['npa', 'simple_mask', 'glucometer'],
     rationale: '癲癇發作後患者常處於昏睡期（Post-ictal state），牙關緊閉時嚴禁強行撬開插入口咽管，應首選軟質鼻咽管（NPA）維持呼吸道暢通，覆蓋簡單型氧氣面罩給氧；因有糖尿病史，應立即以血糖機檢測血糖排除低血糖誘發抽搐！',
     tip: '💡 抽搐急救鐵則：牙關咬緊時嚴禁將手指或硬物塞入口中！首選 NPA 經鼻孔維持氣道；有糖尿病史或抽搐急症務必量測血糖！',
-    timeLimitSec: 30
+    timeLimitSec: 35
   },
   {
     id: 'sc-anaphylactic-shock',
@@ -346,7 +346,7 @@ export const SCENARIOS: Scenario[] = [
     requiredItemIds: ['nrm_mask', 'iv_bag', 'stethoscope'],
     rationale: '蜂毒引發之嚴重過敏性休克（Anaphylaxis）會造成喉頭水腫、支氣管痙攣與血管擴張。除應儘速給予肌肉注射腎上腺素（Epinephrine）外，現場備品處置須立即給予 NRM 高濃度氧療、建立點滴（IV）輸液提升血容量，並以聽診器評估肺音與哮鳴音變化！',
     tip: '💡 過敏性休克關鍵：最核心的救命藥物為大腿前外側肌肉注射腎上腺素（Epinephrine IM），同時配合 NRM 給氧、IV 輸液與聽診器評估喘鳴音！',
-    timeLimitSec: 30
+    timeLimitSec: 35
   },
   {
     id: 'sc-tension-pneumothorax',
@@ -358,7 +358,7 @@ export const SCENARIOS: Scenario[] = [
     requiredItemIds: ['stethoscope', 'gauze', 'nrm_mask'],
     rationale: '開放性胸壁穿透傷易演變為張力性氣胸！應以聽診器迅速評估雙側呼吸音是否對稱，給予 NRM 15L/min 高濃度氧療（針對發紺、血氧 82% 且張口呼吸），並以無菌紗布保護控制外出血（若需封閉敷料應採用「三面貼合／單向排氣胸封」，嚴禁四面完全密封以免氣體滯留壓迫心肺）！',
     tip: '💡 胸部創傷重要提醒：切勿將開放性氣胸四邊完全密封！若病患變得更喘、血氧驟降，應立即檢視並適度掀開敷料一角排氣減壓！',
-    timeLimitSec: 30
+    timeLimitSec: 35
   },
   {
     id: 'sc-hemorrhagic-hypothermia',
@@ -370,7 +370,7 @@ export const SCENARIOS: Scenario[] = [
     requiredItemIds: ['tourniquet', 'space_blanket', 'iv_bag'],
     rationale: '創傷致死三聯徵（低體溫、酸中毒、凝血功能障礙）互相加劇！首要動作是立即在近端上止血帶阻斷動脈大出血，接著迅速以保暖用鋁箔緊緊包裹阻斷體溫流失，並同時建立靜脈點滴進行晶體輸液復甦！',
     tip: '💡 創傷黃金準則：止血帶阻斷大出血永遠第一優先！失血患者體溫每掉 1 度凝血酵素功能驟降，保暖鋁箔與點滴復甦缺一不可！',
-    timeLimitSec: 30
+    timeLimitSec: 35
   }
 ];
 

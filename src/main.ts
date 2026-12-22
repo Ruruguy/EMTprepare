@@ -78,9 +78,11 @@ class GameApp {
   private p1Score: number = 0;
   private p2Score: number = 0;
   private combo: number = 0;
-  private timer: number = 30; // 固定為 30 秒
+  private readonly roundDurationSec: number = 35;
+  private timer: number = 35; // 固定為 35 秒
   private timerInterval: any = null;
   private isRoundActive: boolean = false;
+  private isWaitingRoundStart: boolean = false;
   private isPaused: boolean = false;
   private gameMode: GameMode = 'vs'; // 預設支援雙人競速對決 (VS Mode)
   private isMultiplayerMode: boolean = true; // 鏡頭手勢多手模式
@@ -318,10 +320,21 @@ class GameApp {
       this.encyclopediaModal.show();
     });
 
-    // 鍵盤快捷鍵：空白鍵 (Space) 或 P 鍵暫停/繼續，Esc 繼續
+    // 回合準備畫面 START 開始計時按鈕
+    document.getElementById('btn-round-start')?.addEventListener('click', () => {
+      this.beginActiveRound();
+    });
+
+    // 鍵盤快捷鍵：待開始時 Space/Enter 開始計時；遊戲中 Space/P 暫停/繼續，Esc 繼續
     window.addEventListener('keydown', (e) => {
       const activeTag = (document.activeElement?.tagName || '').toLowerCase();
       if (activeTag === 'input' || activeTag === 'textarea') return;
+
+      if (this.isWaitingRoundStart && (e.code === 'Space' || e.code === 'Enter')) {
+        e.preventDefault();
+        this.beginActiveRound();
+        return;
+      }
 
       if (e.code === 'Space' || e.key === 'p' || e.key === 'P') {
         e.preventDefault();
@@ -1011,7 +1024,7 @@ class GameApp {
   // 派遣前言引導與出勤準備
   private initPreGame() {
     this.currentScenario = getRandomScenario();
-    this.timer = 30;
+    this.timer = this.roundDurationSec;
     this.requiredItemsLeft = new Set(this.currentScenario.requiredItemIds);
     this.firstGrabberMap.clear();
     this.p1Collected.clear();
@@ -1079,7 +1092,9 @@ class GameApp {
 
   private startRound() {
     this.clearDrags();
-    this.isRoundActive = true;
+    if (this.timerInterval) clearInterval(this.timerInterval);
+    this.isRoundActive = false;
+    this.isWaitingRoundStart = true;
     this.isPaused = false;
     this.updatePauseButtonUI(false);
     this.hidePauseModal();
@@ -1088,7 +1103,7 @@ class GameApp {
     }
     this.currentScenario = getRandomScenario([...this.playedScenarioIds]);
     this.playedScenarioIds.add(this.currentScenario.id);
-    this.timer = 30; // 固定為 30 秒倒數
+    this.timer = this.roundDurationSec; // 固定為 35 秒倒數（按 START 後開始計時）
     this.requiredItemsLeft = new Set(this.currentScenario.requiredItemIds);
     this.firstGrabberMap.clear();
     this.p1Collected.clear();
@@ -1097,11 +1112,39 @@ class GameApp {
 
     this.renderScenarioCard();
     this.buildShelfItems();
+    this.showRoundStartOverlay();
+    this.updateHUD();
+  }
+
+  private beginActiveRound() {
+    if (!this.isWaitingRoundStart) return;
+    this.isWaitingRoundStart = false;
+    this.isRoundActive = true;
+    this.isPaused = false;
+    this.hideRoundStartOverlay();
+    sounds.playResume();
 
     if (this.timerInterval) clearInterval(this.timerInterval);
     this.timerInterval = setInterval(() => this.onTimerTick(), 1000);
-
     this.updateHUD();
+  }
+
+  private showRoundStartOverlay() {
+    const overlay = document.getElementById('round-start-overlay');
+    const badge = document.getElementById('round-start-badge');
+    if (badge) {
+      badge.textContent = `第 ${this.currentRound}/${this.maxRounds} 回合・準備就緒`;
+    }
+    if (overlay) {
+      overlay.classList.remove('hidden');
+    }
+  }
+
+  private hideRoundStartOverlay() {
+    const overlay = document.getElementById('round-start-overlay');
+    if (overlay) {
+      overlay.classList.add('hidden');
+    }
   }
 
   private onTimerTick() {
@@ -1194,7 +1237,7 @@ class GameApp {
 
     document.getElementById('modal-banner')!.innerHTML = '⏳';
     document.getElementById('modal-banner')!.className = 'w-16 h-16 rounded-full mx-auto mb-3 flex items-center justify-center text-3xl border-[2.5px] border-[#463529] bg-[#EB6A5B] text-white shadow-[0_3px_0_#463529]';
-    document.getElementById('modal-title')!.textContent = '30秒出勤時間耗盡！';
+    document.getElementById('modal-title')!.textContent = '35秒出勤時間耗盡！';
     document.getElementById('modal-subtitle')!.textContent = '緊急狀況刻不容緩，請再接再厲！';
 
     const breakdownEl = document.getElementById('modal-scores-breakdown')!;
@@ -1611,14 +1654,14 @@ class GameApp {
     if (p1VsScore) p1VsScore.textContent = `${this.p1Score} 分`;
     if (p2VsScore) p2VsScore.textContent = `${this.p2Score} 分`;
 
-    // 更新頂部 30 秒倒數進度條
+    // 更新頂部 35 秒倒數進度條
     const timerBar = document.getElementById('hud-timer-bar');
     if (timerBar) {
-      const pct = Math.max(0, Math.min(100, (this.timer / 30) * 100));
+      const pct = Math.max(0, Math.min(100, (this.timer / this.roundDurationSec) * 100));
       timerBar.style.width = `${pct}%`;
       if (this.timer <= 8) {
         timerBar.style.backgroundColor = '#EB6A5B';
-      } else if (this.timer <= 16) {
+      } else if (this.timer <= 18) {
         timerBar.style.backgroundColor = '#F6C46A';
       } else {
         timerBar.style.backgroundColor = '#7CB69D';
