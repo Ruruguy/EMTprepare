@@ -2780,7 +2780,7 @@
           this.showPodiumCeremony();
         } else {
           this.currentRound++;
-          this.startRound();
+          this.startRound(false);
         }
       });
       document.getElementById("podium-restart-btn")?.addEventListener("click", () => {
@@ -2795,7 +2795,7 @@
       });
       document.getElementById("btn-pause-restart-round")?.addEventListener("click", () => {
         this.resumeGame();
-        this.startRound();
+        this.startRound(false);
       });
       document.getElementById("btn-pause-open-encyclopedia")?.addEventListener("click", () => {
         this.encyclopediaModal.show();
@@ -3272,13 +3272,20 @@
       document.body.appendChild(el);
       setTimeout(() => el.remove(), 1200);
     }
-    // 標記 VS 模式下玩家專屬插槽打勾或冠軍獎章
+    // 標記 VS 模式下玩家專屬插槽（答對後才揭曉器材圖示與獎章/打勾）
     markTargetSlotCollected(player, itemId, isFirst) {
       const prefix = player === "P1" ? "p1" : "p2";
+      const item = getItemById(itemId);
       const slotEl = document.querySelector(`[data-${prefix}-slot-id="${itemId}"]`);
       if (slotEl) {
-        slotEl.className = `w-9 h-9 sm:w-11 sm:h-11 rounded-xl ${player === "P1" ? "bg-[#4F94C4]" : "bg-[#EB6A5B]"} border-2 border-[#463529] flex items-center justify-center text-sm sm:text-base font-black text-white shadow-[0_2px_0_#463529] transform scale-105 transition-all`;
-        slotEl.innerHTML = isFirst ? "\u{1F947}" : "\u2713";
+        const borderShadow = player === "P1" ? "shadow-[0_2px_0_#4F94C4]" : "shadow-[0_2px_0_#EB6A5B]";
+        const badgeBg = isFirst ? "bg-[#F6C46A] text-[#463529]" : player === "P1" ? "bg-[#4F94C4] text-white" : "bg-[#EB6A5B] text-white";
+        slotEl.className = `relative w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-[#FFFDF9] border-2 border-[#463529] p-1 flex items-center justify-center ${borderShadow} transform scale-105 transition-all animate-wobble`;
+        slotEl.setAttribute("title", item?.name || "");
+        slotEl.innerHTML = `
+        ${item ? item.svg : "\u2713"}
+        <span class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full ${badgeBg} border border-[#463529] text-[9px] font-black flex items-center justify-center shadow-sm">${isFirst ? "\u{1F947}" : "\u2713"}</span>
+      `;
       }
     }
     // 急救包吞入與計分核心邏輯 (拿取一樣得 10 分，收齊完整加 20 分)
@@ -3307,8 +3314,12 @@
         this.particleSystem.burst(x, y, true, 36);
         const slotEl = this.targetSlotsEl.querySelector(`[data-slot-item-id="${item.id}"]`);
         if (slotEl) {
-          slotEl.className = "w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#7CB69D] border-2 border-[#463529] flex items-center justify-center text-xl font-black text-white shadow-[0_2px_0_#463529] transform scale-110 transition-all";
-          slotEl.innerHTML = "\u2713";
+          slotEl.className = "relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#FFFDF9] border-2 border-[#463529] p-1.5 flex items-center justify-center shadow-[0_2px_0_#7CB69D] transform scale-105 transition-all animate-wobble";
+          slotEl.setAttribute("title", item.name);
+          slotEl.innerHTML = `
+          ${item.svg}
+          <span class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[#7CB69D] text-white border-2 border-[#463529] text-[10px] font-black flex items-center justify-center shadow-sm">\u2713</span>
+        `;
         }
         this.replenishShelfCard(cardEl);
         if (this.requiredItemsLeft.size === 0) {
@@ -3402,13 +3413,11 @@
       this.p2Score = 0;
       this.combo = 0;
       this.playedScenarioIds.clear();
-      this.startRound();
+      this.startRound(true);
     }
-    startRound() {
+    startRound(waitForStart = false) {
       this.clearDrags();
       if (this.timerInterval) clearInterval(this.timerInterval);
-      this.isRoundActive = false;
-      this.isWaitingRoundStart = true;
       this.isPaused = false;
       this.updatePauseButtonUI(false);
       this.hidePauseModal();
@@ -3425,7 +3434,16 @@
       this.finisherBonusAwarded = false;
       this.renderScenarioCard();
       this.buildShelfItems();
-      this.showRoundStartOverlay();
+      if (waitForStart) {
+        this.isRoundActive = false;
+        this.isWaitingRoundStart = true;
+        this.showRoundStartOverlay();
+      } else {
+        this.isWaitingRoundStart = false;
+        this.isRoundActive = true;
+        this.hideRoundStartOverlay();
+        this.timerInterval = setInterval(() => this.onTimerTick(), 1e3);
+      }
       this.updateHUD();
     }
     beginActiveRound() {
@@ -3726,37 +3744,28 @@
         this.vsScenarioUrgencyEl.textContent = urgencyMeta.text;
         this.vsScenarioUrgencyEl.className = `text-[10px] sm:text-xs font-black px-2 py-0.5 rounded-full border ${urgencyMeta.cls}`;
       }
-      this.targetSlotsEl.innerHTML = this.currentScenario.requiredItemIds.map((id) => {
-        const item = getItemById(id);
-        return `
-        <div data-slot-item-id="${id}" class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#FFFDF9] border-2 border-[#463529] p-1.5 flex items-center justify-center shadow-[0_2px_0_#D5C7B2] transition-all" title="${item?.name}">
-          ${item ? item.svg : "\uFF1F"}
-        </div>
-      `;
-      }).join("");
+      this.targetSlotsEl.innerHTML = this.currentScenario.requiredItemIds.map((id) => `
+      <div data-slot-item-id="${id}" class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#FFFDF9]/80 border-2 border-dashed border-[#463529]/60 p-1.5 flex items-center justify-center text-lg sm:text-xl font-black text-[#7A6352] shadow-inner transition-all" aria-label="\u672A\u63ED\u66C9\u8655\u7F6E\u5668\u6750">
+        \uFF1F
+      </div>
+    `).join("");
       if (this.vsScenarioTitleEl) this.vsScenarioTitleEl.textContent = this.currentScenario.title;
       if (this.vsScenarioDescEl) this.vsScenarioDescEl.textContent = this.currentScenario.description;
       if (this.vsScenarioCategoryEl) this.vsScenarioCategoryEl.textContent = this.currentScenario.category;
       if (this.vsScenarioPatientEl) this.vsScenarioPatientEl.textContent = this.currentScenario.patient;
       if (this.p1TargetSlotsEl) {
-        this.p1TargetSlotsEl.innerHTML = this.currentScenario.requiredItemIds.map((id) => {
-          const item = getItemById(id);
-          return `
-          <div data-p1-slot-id="${id}" class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-[#FFFDF9] border-2 border-[#463529] p-1 flex items-center justify-center shadow-[0_2px_0_#4F94C4] transition-all" title="${item?.name}">
-            ${item ? item.svg : "\uFF1F"}
-          </div>
-        `;
-        }).join("");
+        this.p1TargetSlotsEl.innerHTML = this.currentScenario.requiredItemIds.map((id) => `
+        <div data-p1-slot-id="${id}" class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-[#FFFDF9]/80 border-2 border-dashed border-[#463529]/60 p-1 flex items-center justify-center text-sm sm:text-base font-black text-[#4F94C4] shadow-inner transition-all" aria-label="\u672A\u63ED\u66C9\u8655\u7F6E\u5668\u6750">
+          \uFF1F
+        </div>
+      `).join("");
       }
       if (this.p2TargetSlotsEl) {
-        this.p2TargetSlotsEl.innerHTML = this.currentScenario.requiredItemIds.map((id) => {
-          const item = getItemById(id);
-          return `
-          <div data-p2-slot-id="${id}" class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-[#FFFDF9] border-2 border-[#463529] p-1 flex items-center justify-center shadow-[0_2px_0_#EB6A5B] transition-all" title="${item?.name}">
-            ${item ? item.svg : "\uFF1F"}
-          </div>
-        `;
-        }).join("");
+        this.p2TargetSlotsEl.innerHTML = this.currentScenario.requiredItemIds.map((id) => `
+        <div data-p2-slot-id="${id}" class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-[#FFFDF9]/80 border-2 border-dashed border-[#463529]/60 p-1 flex items-center justify-center text-sm sm:text-base font-black text-[#EB6A5B] shadow-inner transition-all" aria-label="\u672A\u63ED\u66C9\u8655\u7F6E\u5668\u6750">
+          \uFF1F
+        </div>
+      `).join("");
       }
     }
     // 建立單張桌上器材卡片 DOM (VS 模式支援雙份上下疊放與份數角標)
